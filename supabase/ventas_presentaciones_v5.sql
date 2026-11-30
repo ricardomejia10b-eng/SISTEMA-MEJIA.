@@ -120,10 +120,11 @@ begin
     end if;
     v_qty := (v_qty_unit*v_factor)::integer;
     if v_qty<1 then raise exception 'La cantidad equivalente debe ser al menos una unidad base'; end if;
-    if (select coalesce(sum(((coalesce(x->>'quantity_in_unit',x->>'quantity'))::numeric *
-          (case when nullif(x->>'unit_id','') is null then 1 else
-            (select pu.factor_to_base from public.product_units pu
-             where pu.id=(x->>'unit_id')::uuid and pu.product_id=v_product.id and pu.is_active=true) end)),0)
+    if (select coalesce(sum(
+          coalesce((x->>'quantity_in_unit')::numeric,(x->>'quantity')::numeric) *
+          coalesce((select pu.factor_to_base from public.product_units pu
+             where pu.id=nullif(x->>'unit_id','')::uuid and pu.product_id=v_product.id and pu.is_active=true),1)
+        ),0)
         from jsonb_array_elements(p_items) as a(x)
         where x->>'product_id'=v_product.id::text)>v_product.stock then
       raise exception 'Stock insuficiente para %',v_product.name;
