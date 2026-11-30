@@ -323,7 +323,7 @@ begin
     where s.customer_id=p_customer_id
       and s.payment_type='credito'
       and s.total>coalesce(s.paid_amount,0)
-    order by s.created_at desc, s.id desc
+    order by s.created_at asc, s.id asc
     for update
   loop
     exit when v_remaining<=0;
