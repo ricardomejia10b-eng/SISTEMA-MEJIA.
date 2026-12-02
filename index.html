@@ -704,9 +704,11 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
    </article>
    <article class="buy-card"><h3><span>＋</span> Alta de proveedor</h3>
     <form id="buySupplierForm">
-     <div class="buy-form-grid"><div><label for="buySupplierName">Nombre de distribuidora</label><input id="buySupplierName" required placeholder="Ej. Distribuidora El Sol"></div><div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc" inputmode="numeric" placeholder="RUC"></div><div><label for="buySupplierPhone">Teléfono</label><input id="buySupplierPhone" placeholder="Contacto"></div><div><label for="buySupplierDays">Día de visita</label><select id="buySupplierDays"><option value="">Seleccionar</option><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option></select></div></div>
-     <div class="buy-actions" style="margin-top:12px"><button type="submit">Guardar proveedor en esta vista</button></div>
-    </form><p class="buy-note">El formulario es una maqueta visual; aún no guarda en la base de datos.</p>
+     <div class="buy-form-grid"><div><label for="buySupplierName">Nombre de distribuidora *</label><input id="buySupplierName" required placeholder="Ej. Distribuidora El Sol"></div><div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc" inputmode="numeric" maxlength="11" placeholder="RUC"></div><div><label for="buySupplierContact">Vendedor / contacto</label><input id="buySupplierContact" placeholder="Nombre de contacto"></div><div><label for="buySupplierPhone">Teléfono</label><input id="buySupplierPhone" placeholder="Teléfono"></div><div><label for="buySupplierDays">Días de visita (puedes elegir varios)</label><select id="buySupplierDays" multiple size="4"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option></select></div><div><label for="buySupplierBrands">Marcas que distribuye</label><input id="buySupplierBrands" placeholder="Separadas por coma"></div></div>
+     <label for="buySupplierNotes">Observaciones</label><input id="buySupplierNotes" placeholder="Rutas, horarios u otra información">
+     <div class="buy-actions" style="margin-top:12px"><button type="submit">Guardar proveedor</button></div>
+    </form>
+    <div class="buy-stat" style="margin-top:14px"><strong>Proveedores registrados</strong><div id="buySupplierList" class="buy-note">Cargando proveedores...</div></div>
    </article>
   </div>
  </div>
@@ -742,7 +744,7 @@ function renderBusinessHeader(){const name=businessSettings?.business?.commercia
 async function saveSettingsGroup(group,values,msgId){const next={...(businessSettings||{}),[group]:{...(businessSettings?.[group]||{}),...values}};const {error}=await db.from('business_settings').upsert({singleton:true,settings:next,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'singleton'});if(error){notice(msgId,'No se guardaron los cambios: '+error.message,'notice danger');return false}businessSettings=next;renderBusinessHeader();notice(msgId,'Configuración guardada correctamente.','notice success');return true}
 async function loadAll(){const [pr,cu,sa,pf,ps]=await Promise.all([db.from('products').select('*').order('name'),db.from('customers').select('*').order('name'),db.from('sales').select('*,sale_items(product_name,quantity,unit_price,line_total,unit_id,unit_name_snapshot,base_unit_snapshot,quantity_in_unit,quantity_in_base,conversion_factor_snapshot)').order('created_at',{ascending:false}),db.from('profiles').select('role,full_name,seller_code,preferred_theme').eq('id',user.id).maybeSingle(),db.from('profiles').select('id,full_name,seller_code,role').order('full_name')]);
 if(pr.error||cu.error||sa.error){notice('globalMsg','No se pudieron cargar los datos: '+(pr.error?.message||cu.error?.message||sa.error?.message),'notice danger');return}
-products=pr.data||[];customers=cu.data||[];sales=sa.data||[];profiles=ps.data||[];const unitsResult=await db.from('product_units').select('id,product_id,unit_name,factor_to_base,is_base,is_active').eq('is_active',true).order('factor_to_base',{ascending:false});productUnits=unitsResult.error?[]:(unitsResult.data||[]);role=pf.data?.role||'vendedor';await loadBusinessSettings();$('userLabel').textContent=pf.data?.full_name||'Usuario sin nombre';applyTheme(pf.data?.preferred_theme||localStorage.getItem('sm-theme')||'light');if(role==='admin'){if(!$('dailyReportDate').value)$('dailyReportDate').value=localDateISO();await loadAdminUsers();}
+products=pr.data||[];customers=cu.data||[];sales=sa.data||[];profiles=ps.data||[];const unitsResult=await db.from('product_units').select('id,product_id,unit_name,factor_to_base,is_base,is_active').eq('is_active',true).order('factor_to_base',{ascending:false});productUnits=unitsResult.error?[]:(unitsResult.data||[]);role=pf.data?.role||'vendedor';await loadBusinessSettings();$('userLabel').textContent=pf.data?.full_name||'Usuario sin nombre';applyTheme(pf.data?.preferred_theme||localStorage.getItem('sm-theme')||'light');if(role==='admin'){if(!$('dailyReportDate').value)$('dailyReportDate').value=localDateISO();await loadAdminUsers();}if(role==='admin')await loadBuySuppliers();
 document.querySelectorAll('.admin-only').forEach(e=>e.classList.toggle('hidden',role!=='admin'));
 if(role==='admin'){const ob=await db.from('cash_sessions').select('seller_id').eq('status','open');const openIds=new Set((ob.data||[]).map(x=>x.seller_id));$('saleResponsible').innerHTML=profiles.filter(p=>p.role==='vendedor'||p.role==='admin').map(p=>'<option value="'+p.id+'" '+(!openIds.has(p.id)?'disabled':'')+'>'+esc(p.full_name||'Responsable')+(openIds.has(p.id)?' · Caja abierta':' · Sin caja abierta')+'</option>').join('');const preferred=profiles.find(p=>p.role==='vendedor'&&openIds.has(p.id))||profiles.find(p=>p.role==='admin'&&openIds.has(p.id));if(preferred)$('saleResponsible').value=preferred.id;}
 const cr=await db.from('cash_sessions').select('*').eq('seller_id',user.id).eq('status','open').maybeSingle();session=cr.data||null;
@@ -1102,5 +1104,24 @@ document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListe
 $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
 $('buyFile')?.addEventListener('change',e=>{$('buyFileName').textContent=e.target.files?.[0]?'Documento seleccionado: '+e.target.files[0].name:'Todavía no has seleccionado un documento.'});
 $('buyScan')?.addEventListener('click',()=>notice('globalMsg','El escaneo OCR de boletas se integrará en la siguiente fase. Esta vista todavía no procesa documentos.','notice'));
-$('buySupplierForm')?.addEventListener('submit',e=>{e.preventDefault();notice('globalMsg','Vista preliminar: el guardado real de proveedores se habilitará al conectar la base de datos de pruebas.','notice')});
+async function loadBuySuppliers(){
+ const list=$('buySupplierList');if(!list)return;
+ const {data,error}=await db.from('suppliers').select('id,name,tax_id,contact_name,phone,visit_days,brands,is_active').order('name');
+ if(error){list.textContent='No se pudieron cargar los proveedores: '+error.message;return}
+ const rows=data||[];
+ $('buySupplier').innerHTML='<option value="">Seleccionar proveedor</option>'+rows.filter(x=>x.is_active).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+ list.innerHTML=rows.length?rows.map(x=>'<div class="buy-stat" style="margin-top:8px"><strong>'+esc(x.name)+'</strong><div>'+esc((x.visit_days||[]).join(', ')||'Días no configurados')+' · '+esc(x.phone||'Sin teléfono')+'</div><small>'+esc((x.brands||[]).join(', '))+'</small></div>').join(''):'Todavía no hay proveedores registrados.';
+}
+$('buySupplierForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(role!=='admin'){notice('globalMsg','Solo el administrador puede registrar proveedores.','notice danger');return}
+ const days=Array.from($('buySupplierDays').selectedOptions).map(o=>o.value);
+ const brands=$('buySupplierBrands').value.split(',').map(x=>x.trim()).filter(Boolean);
+ const payload={name:$('buySupplierName').value.trim(),tax_id:$('buySupplierRuc').value.trim()||null,contact_name:$('buySupplierContact').value.trim()||null,phone:$('buySupplierPhone').value.trim()||null,visit_days:days,brands,notes:$('buySupplierNotes').value.trim()||null,created_by:user.id};
+ const btn=e.submitter;if(btn)btn.disabled=true;
+ const {error}=await db.from('suppliers').insert(payload);
+ if(error){notice('globalMsg','No se pudo guardar el proveedor: '+error.message,'notice danger');if(btn)btn.disabled=false;return}
+ $('buySupplierForm').reset();notice('globalMsg','Proveedor registrado correctamente.','notice success');await loadBuySuppliers();if(btn)btn.disabled=false;
+});
+
 </script></body></html>
