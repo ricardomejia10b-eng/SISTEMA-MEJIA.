@@ -411,6 +411,36 @@ body.dark #usuarios .user-status-badge.suspended{background:#451d1d;color:#fca5a
 body.dark #usuarios .user-status-badge.pending{background:#463516;color:#fcd34d}
 @media(max-width:680px){#usuarios .users-dashboard-grid{grid-template-columns:1fr;gap:10px}#usuarios .users-stat-card{padding:13px 15px}#usuarios .users-stat-icon{width:40px;height:40px;flex-basis:40px}#usuarios .users-stat-card strong{font-size:23px}#usuarios .users-toolbar{align-items:flex-start;flex-direction:column}#usuarios .users-toolbar button{width:100%}#usuarios .users-cards-wrap tbody{grid-template-columns:1fr}#usuarios .users-cards-wrap tbody tr{padding:13px 15px}}
 
+
+/* NUEVO MODULO: COMPRAS Y PROVEEDORES — estilos aislados */
+#compras{--buy-green:#16a34a;--buy-green2:#22c55e;--buy-ink:#111827;--buy-muted:#64748b}
+#compras .buy-hero{display:flex;align-items:center;gap:16px;padding:20px;border-radius:16px;background:#fff;border:1px solid #dce6df;margin-bottom:16px}
+#compras .buy-hero-icon{font-size:38px;color:#16a34a}
+#compras .buy-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+#compras .buy-tabs button{min-height:54px;background:#f1f5f9;color:#1f2937;border:1px solid #dbe3e8}
+#compras .buy-tabs button.active{background:#16a34a;color:white;border-color:#16a34a}
+#compras .buy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#compras .buy-card{background:#fff;border:1px solid #dce6df;border-radius:15px;padding:15px;min-width:0}
+#compras .buy-card h3{display:flex;align-items:center;gap:9px;margin:0 0 12px}
+#compras .buy-card h3 span{color:#16a34a}
+#compras .buy-actions{display:flex;gap:8px;flex-wrap:wrap}
+#compras .buy-actions button,#compras .buy-btn{background:#16a34a;color:#fff}
+#compras .buy-actions button.secondary,#compras button.secondary{background:#f1f5f9;color:#1f2937}
+#compras .buy-stat{padding:12px;border:1px solid #e2e8f0;border-radius:11px;background:#f8fafc;margin:9px 0}
+#compras .buy-empty{padding:20px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:11px}
+#compras .buy-note{font-size:12px;color:#64748b;line-height:1.5}
+#compras .buy-subpane.hidden{display:none}
+#compras .buy-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#compras .buy-warning{background:#fffbeb;border:1px solid #fcd34d;color:#854d0e;border-radius:11px;padding:11px;font-size:13px}
+body.dark #compras .buy-hero,body.dark #compras .buy-card{background:#080d0a;border-color:#24452e;color:#f3f4f6}
+body.dark #compras .buy-tabs button,body.dark #compras button.secondary{background:#151d18;color:#e5e7eb;border-color:#34483a}
+body.dark #compras .buy-tabs button.active,body.dark #compras .buy-actions button{background:#16a34a;color:#041108;border-color:#16a34a}
+body.dark #compras .buy-stat{background:#111a14;border-color:#2d4233}
+body.dark #compras .buy-empty{border-color:#36523e;color:#a7b8aa}
+body.dark #compras .buy-note{color:#a7b8aa}
+body.dark #compras .buy-warning{background:#332b12;border-color:#8a6a16;color:#fde68a}
+@media(max-width:900px){#compras .buy-grid{grid-template-columns:1fr}#compras .buy-tabs{grid-template-columns:1fr}}
+@media(max-width:520px){#compras .buy-form-grid{grid-template-columns:1fr}#compras .buy-hero{align-items:flex-start}}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
@@ -418,7 +448,7 @@ body.dark #usuarios .user-status-badge.pending{background:#463516;color:#fcd34d}
 <section id="appView" class="hidden">
 <div id="globalMsg" class="notice hidden"></div>
 <button type="button" id="mobileNavToggle" class="mobile-nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰ Menú</button>
-<nav class="tabs panel" aria-label="Navegación principal"><button data-tab="inicio" class="active">Inicio</button><button data-tab="ventas" class="secondary">Ventas y cajas</button><button data-tab="productos" class="secondary">Inventario</button><button data-tab="clientes" class="secondary">Clientes</button><button data-tab="creditos" class="secondary">Créditos</button><button data-tab="usuarios" class="secondary admin-only">Usuarios</button><button data-tab="configuracion" class="secondary admin-only">Configuración</button><div class="sidebar-account"><div class="sidebar-user"><span class="sidebar-user-icon">●</span><div><strong id="userLabel"></strong><small>Sesión activa</small></div></div><button id="themeToggle" class="secondary" type="button">Modo noche</button><button id="logout" class="secondary hidden" type="button">Cerrar sesión</button></div></nav>
+<nav class="tabs panel" aria-label="Navegación principal"><button data-tab="inicio" class="active">Inicio</button><button data-tab="ventas" class="secondary">Ventas y cajas</button><button data-tab="productos" class="secondary">Inventario</button><button data-tab="compras" class="secondary admin-only">Compras y Proveedores</button><button data-tab="clientes" class="secondary">Clientes</button><button data-tab="creditos" class="secondary">Créditos</button><button data-tab="usuarios" class="secondary admin-only">Usuarios</button><button data-tab="configuracion" class="secondary admin-only">Configuración</button><div class="sidebar-account"><div class="sidebar-user"><span class="sidebar-user-icon">●</span><div><strong id="userLabel"></strong><small>Sesión activa</small></div></div><button id="themeToggle" class="secondary" type="button">Modo noche</button><button id="logout" class="secondary hidden" type="button">Cerrar sesión</button></div></nav>
 <section id="inicio" class="tab panel"><h2>Panel de control administrativo</h2><p class="muted">Resumen general del negocio · información del día y alertas de inventario</p><div class="grid admin-only" id="adminDashboard"><div class="panel"><div class="muted">Ventas de hoy</div><div class="stat" id="dashSalesToday">S/ 0.00</div><small id="dashSalesSplit" class="muted">Minorista: S/ 0.00 · Mayorista: S/ 0.00</small></div><div class="panel"><div class="muted">Dinero ingresado hoy</div><div class="stat" id="dashCollectedToday">S/ 0.00</div><small id="dashPaymentSplit" class="muted">Efectivo: S/ 0.00 · QR: S/ 0.00</small></div><div class="panel"><div class="muted">Créditos pendientes</div><div class="stat" id="dashCreditBalance">S/ 0.00</div><small class="muted">Saldo total por cobrar</small></div><div class="panel"><div class="muted">Alertas de inventario</div><div class="stat" id="dashStockAlerts">0</div><small id="dashStockSplit" class="muted">0 agotados · 0 con stock bajo</small></div></div><div class="admin-only panel" id="dashInventoryPanel"><h3>Productos que necesitan reposición</h3><div class="tablewrap"><table><thead><tr><th>Producto</th><th>Existencia</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody id="dashInventoryRows"><tr><td colspan="4">Cargando alertas...</td></tr></tbody></table></div></div><div class="admin-only panel" id="dashSellerPanel"><h3>Ventas por responsable · hoy</h3><div class="tablewrap"><table><thead><tr><th>Responsable</th><th>N.º ventas</th><th>Total vendido</th><th>Cobrado en ventas</th></tr></thead><tbody id="dashSellerRows"><tr><td colspan="4">Cargando resumen...</td></tr></tbody></table></div></div><div class="grid"><div class="panel"><div class="muted">Productos registrados</div><div class="stat" id="countProducts">0</div></div><div class="panel"><div class="muted">Ventas registradas</div><div class="stat" id="countSales">0</div></div><div class="panel"><div class="muted">Clientes registrados</div><div class="stat" id="countCustomers">0</div></div><div class="panel"><div class="muted">Créditos pendientes (resumen)</div><div class="stat" id="totalDebt">S/ 0.00</div></div></div><div id="homeCash" class="notice"></div></section>
 <section id="productos" class="tab panel hidden"><h2>Catálogo de productos</h2><div class="grid"><div><label>Buscar por nombre o código</label><input id="productSearch" placeholder="Buscar..."></div><div class="admin-only"><label>Acción</label><button id="newProduct">Agregar producto</button></div></div>
 <form id="productForm" class="panel hidden"><h3 id="productFormTitle">Nuevo producto</h3><input id="editProductId" type="hidden"><div class="grid"><div><label>Nombre</label><input id="pName" required></div><div><label>Código</label><input id="pCode"></div><div><label>Código de barras</label><input id="pBarcode"><button type="button" id="scanProductBarcode" class="secondary" style="margin-top:6px">Leer código con cámara</button><div id="productBarcodeCamera" class="hidden"><video id="productBarcodeVideo" playsinline muted style="width:100%;max-height:180px;background:#0f172a;border-radius:8px;margin-top:8px"></video><button type="button" id="stopProductBarcode" class="secondary" style="margin-top:6px">Detener cámara</button></div></div><div><label>Precio mayorista (S/)</label><input id="pWholesale" type="number" min="0" step=".01" required></div><div><label>Precio minorista (S/)</label><input id="pRetail" type="number" min="0" step=".01" required></div><div><label>Stock actual</label><input id="pStock" type="number" min="0" step="0.000001" required><label>Stock mínimo para alerta (en unidad base)</label><input id="pMinStock" type="number" min="0" step="0.000001" value="5" required><small class="muted">El panel avisará cuando la existencia sea igual o menor a este límite. Puedes personalizarlo por producto.</small><label>Motivo del ajuste (si cambias el stock)</label><input id="pStockReason" placeholder="Ingreso, corrección, merma..."></div><div><label>Unidad base</label><input id="pBaseUnit" placeholder="unidad, kg, litro..." required><label>Presentaciones y equivalencias</label><textarea id="pUnits" rows="4" placeholder="unidad=1&#10;paquete=12&#10;caja=144" required></textarea><small class="muted">Una presentación por línea: nombre=equivalencia en unidades base. Incluye la unidad base con equivalencia 1. Ejemplo: paquete=12.</small></div><div><label>Foto (cámara o galería)</label><input id="pImage" type="file" accept="image/*" capture="environment"><button type="button" id="searchProductImage" class="secondary" style="margin-top:7px">Buscar imagen por nombre o código</button><p class="muted">Abre una búsqueda de imágenes; descarga una imagen autorizada y selecciónala aquí para guardarla en el catálogo.</p></div></div><div class="actions"><button>Guardar producto</button><button type="button" id="cancelProduct" class="secondary">Cancelar</button></div></form>
@@ -455,7 +485,39 @@ body.dark #usuarios .user-status-badge.pending{background:#463516;color:#fcd34d}
 <section class="settings-pane hidden" data-settings-pane="access"><h3>Usuarios y permisos</h3><p class="muted">Los permisos críticos se mantienen protegidos en la base de datos y no se pueden ampliar desde una preferencia visual.</p><div class="tablewrap"><table><thead><tr><th>Función</th><th>Administrador</th><th>Vendedor</th></tr></thead><tbody><tr><td>Administrar productos y unidades</td><td>Permitido</td><td>Restringido</td></tr><tr><td>Gestionar usuarios y roles</td><td>Permitido</td><td>Restringido</td></tr><tr><td>Consultar ventas</td><td>Todos los responsables</td><td>Sus propias ventas</td></tr><tr><td>Registrar ventas</td><td>Con caja abierta del responsable</td><td>Con su caja abierta</td></tr><tr><td>Modificar configuración del negocio</td><td>Permitido</td><td>Restringido</td></tr></tbody></table></div><p class="muted">La asignación de roles y el alta o baja de cuentas se administran en el módulo Usuarios. Las restricciones también se aplican mediante políticas de base de datos.</p><button type="button" id="cfgGoUsers">Abrir administración de usuarios</button></section>
 <section class="settings-pane hidden" data-settings-pane="appearance"><h3>Apariencia</h3><p class="muted">El tema se guarda por usuario, para que cada persona pueda elegir su preferencia sin cambiar la pantalla de los demás.</p><form id="appearanceSettingsForm"><label for="cfgTheme">Tema de esta cuenta</label><select id="cfgTheme"><option value="light">Modo claro</option><option value="dark">Modo oscuro (negro y verde)</option></select><div class="actions"><button type="submit">Guardar apariencia</button></div><div id="cfgAppearanceMsg" class="notice hidden" role="status"></div></form></section>
 <section class="settings-pane hidden" data-settings-pane="system"><h3>Preferencias del sistema</h3><p class="muted">Valores iniciales utilizados al preparar nuevas ventas. No modifican ventas registradas.</p><form id="systemSettingsForm"><div class="grid"><div><label for="cfgDefaultSaleType">Tipo de venta predeterminado</label><select id="cfgDefaultSaleType"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select></div><div><label for="cfgDefaultPayment">Medio de pago predeterminado</label><select id="cfgDefaultPayment"><option value="efectivo">Efectivo</option><option value="qr">QR / Yape</option></select></div></div><div class="notice">Moneda y zona horaria operativa: soles peruanos (S/) y hora de Perú. Se mantienen fijas para evitar mezclar importes o fechas.</div><div class="actions"><button type="submit">Guardar preferencias</button></div><div id="cfgSystemMsg" class="notice hidden" role="status"></div></form></section></div></div></section>
-</section></main>
+
+<section id="compras" class="tab panel hidden admin-only">
+ <div class="buy-hero"><div class="buy-hero-icon">🚚</div><div><h2 style="margin:0">Compras y Proveedores</h2><p class="muted" style="margin:5px 0 0">Gestiona tus boletas, compara costos y organiza tus pedidos</p></div></div>
+ <div class="buy-tabs" role="tablist" aria-label="Módulos de compras">
+  <button type="button" class="active" data-buy-pane="receipts">▤ Boletas de compra</button>
+  <button type="button" data-buy-pane="prices">▥ Comparación de precios</button>
+  <button type="button" data-buy-pane="orders">🚚 Solicitudes a proveedores</button>
+ </div>
+ <div id="buyPaneReceipts" class="buy-subpane">
+  <div class="buy-grid">
+   <article class="buy-card"><h3><span>▤</span> Registrar boleta</h3>
+    <label for="buySupplier">Proveedor</label><select id="buySupplier"><option value="">Primero registra o selecciona un proveedor</option></select>
+    <div class="buy-actions" style="margin-top:12px"><button type="button" id="buyUpload">↑ Cargar PDF o imagen</button><button type="button" class="secondary" id="buyScan">▣ Escanear boleta</button></div>
+    <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
+    <p id="buyFileName" class="buy-note">Todavía no has seleccionado un documento.</p>
+    <div class="buy-warning">La lectura automática (OCR) y el registro de la compra se conectarán en la siguiente fase. Por ahora esta pantalla es la vista inicial de pruebas.</div>
+   </article>
+   <article class="buy-card"><h3><span>✓</span> Revisión de productos</h3>
+    <div class="buy-stat"><strong>Productos existentes</strong><p class="buy-note">Se vincularán con el catálogo para comparar costos sin duplicarlos.</p></div>
+    <div class="buy-stat"><strong>Productos nuevos</strong><p class="buy-note">Se enviarán a revisión para completar sus datos antes de agregarlos al inventario.</p></div>
+    <div class="buy-empty">Aún no hay boletas procesadas.</div>
+   </article>
+   <article class="buy-card"><h3><span>＋</span> Alta de proveedor</h3>
+    <form id="buySupplierForm">
+     <div class="buy-form-grid"><div><label for="buySupplierName">Nombre de distribuidora</label><input id="buySupplierName" required placeholder="Ej. Distribuidora El Sol"></div><div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc" inputmode="numeric" placeholder="RUC"></div><div><label for="buySupplierPhone">Teléfono</label><input id="buySupplierPhone" placeholder="Contacto"></div><div><label for="buySupplierDays">Día de visita</label><select id="buySupplierDays"><option value="">Seleccionar</option><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option></select></div></div>
+     <div class="buy-actions" style="margin-top:12px"><button type="submit">Guardar proveedor en esta vista</button></div>
+    </form><p class="buy-note">El formulario es una maqueta visual; aún no guarda en la base de datos.</p>
+   </article>
+  </div>
+ </div>
+ <div id="buyPanePrices" class="buy-subpane hidden"><div class="buy-card"><h3><span>▥</span> Comparación de precios</h3><p class="muted">Cada boleta aprobada alimentará el historial de costos por producto y proveedor.</p><div class="buy-empty">Todavía no hay costos nuevos para comparar.</div><p class="buy-note">Los precios de venta solo cambiarán cuando el administrador apruebe una propuesta.</p></div></div>
+ <div id="buyPaneOrders" class="buy-subpane hidden"><div class="buy-card"><h3><span>🚚</span> Solicitudes a proveedores</h3><p class="muted">Pedidos organizados por distribuidora y día de visita.</p><div class="buy-empty">Todavía no hay solicitudes registradas.</div><p class="buy-note">La recepción confirmada podrá generar el movimiento de inventario, previa autorización.</p></div></div>
+</section></section></main>
 <script>
 const SUPABASE_URL=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_URL, SUPABASE_ANON_KEY=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_ANON_KEY;
 if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error('Falta la configuración pública de Supabase para este entorno.');
@@ -836,4 +898,14 @@ $('appearanceSettingsForm').onsubmit=async e=>{e.preventDefault();const theme=$(
 $('cfgGoUsers').onclick=()=>document.querySelector('[data-tab="usuarios"]')?.click();
 document.querySelectorAll('#usuarios [data-users-filter]').forEach(button=>{button.onclick=()=>{adminUsersFilter=button.dataset.usersFilter;renderAdminUsers()}});$('refreshUsers').onclick=loadAdminUsers;$('adminCashSeller').addEventListener('change',loadAdminCashSessions);$('adminCashSession').addEventListener('change',showAdminCashSummary);
 db.auth.onAuthStateChange((_event,s)=>{user=s?.user||null;if(user){showApp(true);if(_event==='INITIAL_SESSION'||_event==='SIGNED_IN')setTimeout(()=>{if(user?.id===s.user.id)loadAll().catch(err=>notice('globalMsg','No se pudieron cargar los datos: '+err.message,'notice danger'))},0)}else showApp(false)});
+
+// Navegación interna de Compras y Proveedores (vista inicial)
+document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#compras [data-buy-pane]').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('#compras .buy-subpane').forEach(x=>x.classList.toggle('hidden',x.id!=='buyPane'+b.dataset.buyPane.charAt(0).toUpperCase()+b.dataset.buyPane.slice(1)));
+}));
+$('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
+$('buyFile')?.addEventListener('change',e=>{$('buyFileName').textContent=e.target.files?.[0]?'Documento seleccionado: '+e.target.files[0].name:'Todavía no has seleccionado un documento.'});
+$('buyScan')?.addEventListener('click',()=>notice('globalMsg','El escaneo OCR de boletas se integrará en la siguiente fase. Esta vista todavía no procesa documentos.','notice'));
+$('buySupplierForm')?.addEventListener('submit',e=>{e.preventDefault();notice('globalMsg','Vista preliminar: el guardado real de proveedores se habilitará al conectar la base de datos de pruebas.','notice')});
 </script></body></html>
