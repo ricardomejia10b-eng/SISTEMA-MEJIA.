@@ -599,6 +599,31 @@ body:not(.dark) button:not(.secondary),body:not(.dark) button:not(.secondary) *{
 body.dark button.secondary,body.dark button.secondary *{color:#e5f3e8!important}
 body:not(.dark) button.secondary,body:not(.dark) button.secondary *{color:#245334!important}
 
+
+/* Ajuste puntual del panel principal del administrador: cifras siempre verdes */
+body.dark #inicio #adminDashboard .stat,
+body.dark #inicio .grid .panel .stat,
+body.dark #inicio #dashSalesToday,
+body.dark #inicio #dashCollectedToday,
+body.dark #inicio #dashCreditBalance,
+body.dark #inicio #dashStockAlerts,
+body.dark #inicio #countProducts,
+body.dark #inicio #countSales,
+body.dark #inicio #countCustomers{
+ color:#5ce18a!important;
+}
+body:not(.dark) #inicio #adminDashboard .stat,
+body:not(.dark) #inicio .grid .panel .stat,
+body:not(.dark) #inicio #dashSalesToday,
+body:not(.dark) #inicio #dashCollectedToday,
+body:not(.dark) #inicio #dashCreditBalance,
+body:not(.dark) #inicio #dashStockAlerts,
+body:not(.dark) #inicio #countProducts,
+body:not(.dark) #inicio #countSales,
+body:not(.dark) #inicio #countCustomers{
+ color:#168a43!important;
+}
+
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
