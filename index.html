@@ -441,6 +441,127 @@ body.dark #compras .buy-note{color:#a7b8aa}
 body.dark #compras .buy-warning{background:#332b12;border-color:#8a6a16;color:#fde68a}
 @media(max-width:900px){#compras .buy-grid{grid-template-columns:1fr}#compras .buy-tabs{grid-template-columns:1fr}}
 @media(max-width:520px){#compras .buy-form-grid{grid-template-columns:1fr}#compras .buy-hero{align-items:flex-start}}
+
+/* ===== SISTEMA MEJÍA · tema integral aprobado: blanco/verde y negro/verde ===== */
+:root{
+ --sm-green:#159447;--sm-green-strong:#117a39;--sm-green-soft:#e9f7ee;
+ --sm-bg:#f7faf8;--sm-surface:#ffffff;--sm-ink:#17251c;--sm-muted:#64756a;--sm-line:#dce8df;
+ --sm-shadow:0 8px 24px rgba(20,70,39,.055);
+}
+body:not(.dark){background:#f5f8f6!important;color:var(--sm-ink)!important}
+body:not(.dark) header{background:#fff!important;color:var(--sm-ink)!important;border-bottom:1px solid var(--sm-line)!important;box-shadow:0 2px 12px rgba(18,60,34,.05)!important}
+body:not(.dark) header h1,body:not(.dark) .brand-copy{color:#17251c!important}
+body:not(.dark) .header-caption{color:#687a6e!important}
+body:not(.dark) main{color:var(--sm-ink)}
+body:not(.dark) .panel,body:not(.dark) .settings-pane,body:not(.dark) .credit-account-card{
+ background:#fff!important;border:1px solid var(--sm-line)!important;box-shadow:var(--sm-shadow)!important;color:var(--sm-ink)!important
+}
+body:not(.dark) #appView>.tabs{background:#fff!important;border:1px solid var(--sm-line)!important;box-shadow:0 8px 26px rgba(20,70,39,.07)!important}
+body:not(.dark) #appView>.tabs button,body:not(.dark) .settings-nav button{
+ background:#f4f8f5!important;color:#304638!important;border:1px solid transparent!important
+}
+body:not(.dark) #appView>.tabs button.active,body:not(.dark) .settings-nav button.active{
+ background:#168a43!important;color:#fff!important;border-color:#168a43!important;box-shadow:0 4px 10px rgba(22,138,67,.16)
+}
+body:not(.dark) button:not(.secondary),body:not(.dark) .tabs button:not(.secondary){
+ background:#168a43!important;color:#fff!important;border-color:#168a43!important
+}
+body:not(.dark) button.secondary,body:not(.dark) .tabs button.secondary{
+ background:#edf5ef!important;color:#245334!important;border:1px solid #d8e8dc!important
+}
+body:not(.dark) button:hover{filter:brightness(.97)}
+body:not(.dark) input,body:not(.dark) select,body:not(.dark) textarea{
+ background:#fff!important;color:#17251c!important;border-color:#cbdacf!important
+}
+body:not(.dark) input:focus,body:not(.dark) select:focus,body:not(.dark) textarea:focus{
+ outline:0;border-color:#159447!important;box-shadow:0 0 0 3px rgba(21,148,71,.12)!important
+}
+body:not(.dark) th{color:#476050!important}
+body:not(.dark) td{color:#263a2d!important;border-color:#e5eee7!important}
+body:not(.dark) .muted,body:not(.dark) .credit-account-stats small{color:#687a6e!important}
+body:not(.dark) .notice{background:#edf7f0!important;color:#245334!important;border:1px solid #d6eadb}
+body:not(.dark) .success{background:#e4f6e9!important;color:#176534!important}
+body:not(.dark) .danger{background:#fff0f0!important;color:#a12b2b!important}
+body:not(.dark) .cash-summary-card,body:not(.dark) .sale-config-panel{
+ background:#f6faf7!important;border-color:#dce8df!important
+}
+body:not(.dark) .sale-product-card{background:#fff!important;color:#17251c!important;border-color:#dce8df!important}
+body:not(.dark) .sale-product-card .sale-card-price{color:#168a43!important}
+body:not(.dark) .sale-search-area{background:#fff!important;border-color:#dce8df!important}
+body:not(.dark) .sale-search-box{background:#fff!important;border-color:#cbdacf!important}
+body:not(.dark) .sale-checkout-button{background:#168a43!important;color:#fff!important}
+body:not(.dark) .sidebar-user{background:#f1f7f3!important;color:#263a2d!important}
+body:not(.dark) .sidebar-user-icon{background:#dff2e5!important;color:#168a43!important}
+body:not(.dark) .sidebar-user small{color:#687a6e!important}
+body:not(.dark) .sidebar-account{border-top-color:#dce8df!important}
+body:not(.dark) .users-stat-card,body:not(.dark) #usuarios .users-cards-wrap tbody tr{
+ background:#fff!important;border-color:#dce8df!important;color:#17251c!important
+}
+body:not(.dark) #usuarios .users-stat-card strong,body:not(.dark) #usuarios .users-toolbar h3{color:#17251c!important}
+body:not(.dark) #usuarios .user-status-badge{background:#e4f6e9!important;color:#176534!important}
+body:not(.dark) #compras .buy-hero,body:not(.dark) #compras .buy-card{background:#fff!important;border-color:#dce8df!important;color:#17251c!important}
+body:not(.dark) #compras .buy-tabs button{background:#edf5ef!important;color:#245334!important}
+body:not(.dark) #compras .buy-tabs button.active{background:#168a43!important;color:#fff!important}
+body:not(.dark) #compras .buy-stat{background:#f6faf7!important;border-color:#dce8df!important}
+body:not(.dark) #compras .buy-empty{border-color:#cbdacf!important;color:#687a6e!important}
+body:not(.dark) #compras .buy-warning{background:#fff9e8!important;color:#805b12!important}
+body.dark{background:#030503!important;color:#f2f7f3!important}
+body.dark header{background:#000!important;color:#fff!important;border-bottom:1px solid #1c2c20!important;box-shadow:0 3px 18px rgba(0,0,0,.35)!important}
+body.dark header h1,body.dark .brand-copy{color:#fff!important}
+body.dark .header-caption{color:#a8b8ac!important}
+body.dark main{color:#f2f7f3!important}
+body.dark .panel,body.dark .settings-pane,body.dark .credit-account-card{
+ background:#0b100c!important;border:1px solid #26372b!important;box-shadow:none!important;color:#f2f7f3!important
+}
+body.dark #appView>.tabs{background:#080c09!important;border:1px solid #26372b!important;box-shadow:0 8px 28px rgba(0,0,0,.3)!important}
+body.dark #appView>.tabs button,body.dark .settings-nav button{
+ background:#111a13!important;color:#dce9df!important;border:1px solid #26372b!important
+}
+body.dark #appView>.tabs button.active,body.dark .settings-nav button.active{
+ background:#159447!important;color:#fff!important;border-color:#159447!important
+}
+body.dark button:not(.secondary),body.dark .tabs button:not(.secondary){
+ background:#159447!important;color:#fff!important;border-color:#159447!important
+}
+body.dark button.secondary,body.dark .tabs button.secondary{
+ background:#142119!important;color:#dce9df!important;border:1px solid #2b4933!important
+}
+body.dark input,body.dark select,body.dark textarea{
+ background:#050906!important;color:#f2f7f3!important;border-color:#35483a!important
+}
+body.dark input:focus,body.dark select:focus,body.dark textarea:focus{
+ outline:0;border-color:#22b65b!important;box-shadow:0 0 0 3px rgba(34,182,91,.15)!important
+}
+body.dark th,body.dark td{color:#e4eee6!important;border-color:#26372b!important}
+body.dark .muted,body.dark .credit-account-stats small{color:#a4b5a8!important}
+body.dark .notice{background:#112519!important;color:#d8f4df!important;border:1px solid #284b33}
+body.dark .success{background:#12351f!important;color:#d1fae5!important}
+body.dark .danger{background:#3b1518!important;color:#ffe4e6!important}
+body.dark .cash-summary-card,body.dark .sale-config-panel{background:#080e0a!important;border-color:#293d2e!important}
+body.dark .sale-product-card{background:#080e0a!important;color:#f2f7f3!important;border-color:#293d2e!important}
+body.dark .sale-product-card .sale-card-price{color:#5ce18a!important}
+body.dark .sale-search-area{background:#080e0a!important;border-color:#293d2e!important}
+body.dark .sale-search-box{background:#050906!important;border-color:#35483a!important}
+body.dark .sale-checkout-button{background:#159447!important;color:#fff!important}
+body.dark .sidebar-user{background:#111a13!important;color:#e4eee6!important}
+body.dark .sidebar-user-icon{background:#173c25!important;color:#86efac!important}
+body.dark .sidebar-user small{color:#a4b5a8!important}
+body.dark .sidebar-account{border-top-color:#26372b!important}
+body.dark .users-stat-card,body.dark #usuarios .users-cards-wrap tbody tr{background:#080e0a!important;border-color:#293d2e!important;color:#f2f7f3!important}
+body.dark #usuarios .users-stat-card strong,body.dark #usuarios .users-toolbar h3{color:#e4eee6!important}
+body.dark #usuarios .user-status-badge{background:#163b25!important;color:#86efac!important}
+body.dark #compras .buy-hero,body.dark #compras .buy-card{background:#080e0a!important;border-color:#293d2e!important;color:#f2f7f3!important}
+body.dark #compras .buy-tabs button{background:#111a13!important;color:#dce9df!important;border-color:#293d2e!important}
+body.dark #compras .buy-tabs button.active{background:#159447!important;color:#fff!important}
+body.dark #compras .buy-stat{background:#0d1710!important;border-color:#293d2e!important}
+body.dark #compras .buy-empty{border-color:#36523e!important;color:#a4b5a8!important}
+body.dark #compras .buy-warning{background:#332b12!important;border-color:#8a6a16!important;color:#fde68a!important}
+body.dark .mobile-nav-toggle{background:#159447!important;color:#fff!important}
+@media(max-width:760px){
+ body:not(.dark) #appView>.tabs{background:#fff!important}
+ body.dark #appView>.tabs{background:#050806!important}
+}
+
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
