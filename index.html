@@ -562,6 +562,43 @@ body.dark .mobile-nav-toggle{background:#159447!important;color:#fff!important}
  body.dark #appView>.tabs{background:#050806!important}
 }
 
+
+/* CORRECCIÓN DE CONTRASTE GLOBAL: eliminar acentos azules heredados */
+body:not(.dark){color:#17251c!important}
+body:not(.dark) h1,body:not(.dark) h2,body:not(.dark) h3,body:not(.dark) h4,
+body:not(.dark) .tab>h2,body:not(.dark) .panel h2,body:not(.dark) .panel h3,
+body:not(.dark) label,body:not(.dark) p,body:not(.dark) li,
+body:not(.dark) td,body:not(.dark) th,body:not(.dark) small,
+body:not(.dark) strong,body:not(.dark) span:not(.badge):not(.pill),
+body:not(.dark) .muted{color:#263a2d!important}
+body:not(.dark) h1,body:not(.dark) h2,body:not(.dark) h3,
+body:not(.dark) .tab>h2{color:#176534!important}
+body:not(.dark) .sale-total-row #saleTotal,
+body:not(.dark) .sale-product-card .sale-card-price,
+body:not(.dark) .metric-value,body:not(.dark) .stat-value{color:#168a43!important}
+body:not(.dark) a{color:#176534!important}
+body.dark{color:#f3f7f4!important}
+body.dark h1,body.dark h2,body.dark h3,body.dark h4,
+body.dark .tab>h2,body.dark .panel h2,body.dark .panel h3,
+body.dark label,body.dark p,body.dark li,body.dark td,body.dark th,
+body.dark small,body.dark strong,body.dark span:not(.badge):not(.pill),
+body.dark .muted{color:#f0f6f1!important}
+body.dark h1,body.dark h2,body.dark h3,body.dark h4,
+body.dark .tab>h2{color:#ffffff!important}
+body.dark .sale-total-row #saleTotal,
+body.dark .sale-product-card .sale-card-price,
+body.dark .metric-value,body.dark .stat-value{color:#5ce18a!important}
+body.dark a{color:#86efac!important}
+body.dark .notice,body.dark .notice *,
+body.dark .success,body.dark .success *,
+body.dark .danger,body.dark .danger *{color:inherit!important}
+body.dark input,body.dark select,body.dark textarea{color:#f3f7f4!important}
+body:not(.dark) input,body:not(.dark) select,body:not(.dark) textarea{color:#17251c!important}
+body.dark button,body.dark button *{color:#fff!important}
+body:not(.dark) button:not(.secondary),body:not(.dark) button:not(.secondary) *{color:#fff!important}
+body.dark button.secondary,body.dark button.secondary *{color:#e5f3e8!important}
+body:not(.dark) button.secondary,body:not(.dark) button.secondary *{color:#245334!important}
+
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
