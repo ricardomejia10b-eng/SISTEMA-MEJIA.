@@ -1145,95 +1145,38 @@ function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0
 function parseBuyReceiptLines(raw){
  const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const groups=[];let current=null;
- const moneyRe=/(?:PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*|[A-Z][,.][0-9]+)/i;
- const isSummary=s=>/^\s*(?:total|subtotal|igv|m\.?\s*pago|forma\s+de\s+pago|estado\s+de\s+pago|cliente|vendedor|venta\s+n[.ºo])/i.test(s.replace(/^[^A-Za-z]+/,''));
- const isHeader=s=>/^\s*(?:cant(?:idad)?\s+)?descripci[oó]n\b|^\s*cant\s+descripci[oó]n/i.test(s.replace(/^[^A-Za-z]+/,''));
+ const moneyRe=/(?:PEN|PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*)/i;
  const parseAmount=value=>{
   let v=String(value||'').toUpperCase().replace(/\s/g,'');
-  const ambiguous=/^S\d$/i.test(v);
-  if(ambiguous)return {value:Number(v.slice(1)),needsReview:true};
-  v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1').replace(/S/g,'5');
-  if(/^[,.]/.test(v))v='0'+v;
+  if(v.startsWith('S'))v='5.'+v.slice(1).replace(/^[,.]/,'');
+  else v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1');
   const n=Number(v.replace(',','.'));
-  return {value:n,needsReview:!Number.isFinite(n)};
+  return n;
  };
- const flush=()=>{if(current&&current.description)groups.push(current);current=null};
+ const flush=()=>{if(current)groups.push(current);current=null};
  for(const rawLine of lines){
-  const hasMarker=/^\s*[=›>]+/.test(rawLine);
-  const cleaned=rawLine.replace(/^[^A-Za-z0-9]+/,'').trim();
-  if(!cleaned||isSummary(cleaned)||isHeader(cleaned)){flush();continue}
-  const money=cleaned.match(moneyRe);
-  const before=money?cleaned.slice(0,money.index).trim():cleaned;
-  const withoutNoise=before.replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/,'').trim();
-  const qtyMatch=withoutNoise.match(/^(\d{1,3}(?:[.,]\d+)?)\s+([A-Za-zÁÉÍÓÚÑ].*)$/i);
-  const startsNew=!!qtyMatch||hasMarker;
-  if((startsNew||money)&&current)flush();
+  const marker=/^[^A-Za-z0-9]*[=›>]+\s*[-–—]?\s*[A-Za-zÁÉÍÓÚÑ]/i.test(rawLine);
+  const line=rawLine.replace(/^[^A-Za-z0-9]+/,'').replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/i,'').trim();
+  const money=line.match(moneyRe);
+  const before=money?line.slice(0,money.index).trim():line;
+  const qtyMatch=before.match(/^(?:[^\w]*)(\d+(?:[.,]\d+)?)\s+(.+)$/);
+  const startsNew=!!qtyMatch||marker;
+  if(startsNew&&current)flush();
   if(money){
-   const description=(qtyMatch?qtyMatch[2]:withoutNoise).replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
-   if(!description||isSummary(description))continue;
-   const parsed=parseAmount(money[1]);
-   current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:parsed.value,unitCost:null,quantityNeedsReview:!qtyMatch,amountNeedsReview:parsed.needsReview,amountText:money[1],rawLines:[rawLine]};
-   current.unitCost=current.quantity>0&&Number.isFinite(current.total)?current.total/current.quantity:null;
+   const description=qtyMatch?qtyMatch[2].trim():(marker?before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim():before);
+   const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):1;
+   current={description,quantity,total:parseAmount(money[1]),unitCost:0,quantityNeedsReview:!qtyMatch,amountText:money[1],rawLines:[rawLine]};
+   current.unitCost=quantity>0?current.total/quantity:0;
   }else if(startsNew){
-   const description=(qtyMatch?qtyMatch[2]:withoutNoise).replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
-   if(description&&!isSummary(description))current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:null,unitCost:null,quantityNeedsReview:!qtyMatch,amountNeedsReview:true,amountText:'',rawLines:[rawLine]};
+   current={description:qtyMatch?qtyMatch[2].trim():before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim(),quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):1,total:null,unitCost:0,quantityNeedsReview:!qtyMatch,amountText:'',rawLines:[rawLine]};
   }else if(current){
-   current.description=(current.description+' '+cleaned).replace(/\s+/g,' ').trim();
+   current.description=(current.description+' '+line).replace(/\s+/g,' ').trim();
    current.rawLines.push(rawLine);
   }
+  if(money&&current&&(!Number.isFinite(current.total)||current.total<0)){current.total=null}
  }
  flush();
- return groups.map(x=>({...x,description:x.description.replace(/\s+/g,' ').trim()}));
-}
-function renderBuyReceiptReview(rows,catalog){
- const box=$('buyParsedReview');
- window.__buyReceiptReview=rows;window.__buyCatalog=catalog||window.__buyCatalog||[];
- const total=rows.reduce((sum,r)=>sum+(Number(r.total)||0),0);
- if(!$('buyDocumentTotal').value)$('buyDocumentTotal').value=total.toFixed(2);
- const options='<option value="__review__">Pendiente de vincular</option><option value="__new__">Producto nuevo</option>'+window.__buyCatalog.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
- box.innerHTML='<strong>Productos detectados: '+rows.length+'</strong><p class="buy-note">Corrige descripción, cantidad, total y vinculación. El costo unitario se calcula automáticamente. Los cambios aún no afectan el inventario.</p><div style="overflow-x:auto"><table class="data-table" style="width:100%"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Total S/</th><th>Costo unit. S/</th><th>Producto del catálogo</th></tr></thead><tbody>'+
- rows.map((r,i)=>'<tr><td><input data-buy-field="description" data-index="'+i+'" value="'+esc(r.description)+'" style="min-width:150px;width:100%"></td><td><input data-buy-field="quantity" data-index="'+i+'" type="number" min="0.000001" step="0.000001" value="'+(r.quantity??'')+'" placeholder="Revisar" style="width:90px"></td><td><input data-buy-field="total" data-index="'+i+'" type="number" min="0" step="0.01" value="'+(r.total===null?'':Number(r.total).toFixed(2))+'" style="width:100px">'+(r.amountNeedsReview?'<small class="buy-note" style="display:block;color:#b45309">Verificar importe OCR: '+esc(r.amountText||'sin importe')+'</small>':'')</td><td data-buy-unitcost="'+i+'">'+(r.quantity&&r.total!==null?moneyUnit(r.total/r.quantity):'Pendiente')+'</td><td><select data-buy-field="product" data-index="'+i+'" style="min-width:170px">'+options+'</select><small class="buy-note" style="display:block">'+(r.product?'Sugerencia: '+esc(r.product.name)+' ('+Math.round(r.score*100)+'%)':'Sin coincidencia segura')+'</small></td></tr>').join('')+
- '</tbody></table></div><p class="buy-note"><strong>Total de líneas: '+money(total)+'</strong></p><div class="buy-actions"><button type="button" id="buySaveDraft">Guardar boleta para revisión</button></div><p id="buySaveStatus" class="buy-note" aria-live="polite"></p>';
- rows.forEach((r,i)=>{const s=box.querySelector('select[data-buy-index="'+i+'"]');});
- box.querySelectorAll('[data-buy-field="product"]').forEach(sel=>{const i=Number(sel.dataset.index),r=rows[i];sel.value=r.product?.id||'__review__';});
- box.querySelectorAll('[data-buy-field]').forEach(el=>el.addEventListener('change',()=>{
-  const i=Number(el.dataset.index),r=rows[i],field=el.dataset.buyField;
-  if(field==='description')r.description=el.value.trim();
-  if(field==='quantity')r.quantity=el.value===''?null:Number(el.value);
-  if(field==='total')r.total=Number(el.value);
-  if(field==='product'){const p=window.__buyCatalog.find(x=>x.id===el.value);r.product=p||null;r.status=el.value==='__new__'?'Producto nuevo':el.value==='__review__'?'Pendiente de vincular':'Vinculado al catálogo';}
-  r.unitCost=r.quantity>0&&Number.isFinite(r.total)?r.total/r.quantity:null;
-  const cost=box.querySelector('[data-buy-unitcost="'+i+'"]');if(cost)cost.textContent=r.unitCost===null?'Pendiente':moneyUnit(r.unitCost);
- }));
- $('buySaveDraft').addEventListener('click',saveBuyReceiptDraft);
-}
-async function saveBuyReceiptDraft(){
- const status=$('buySaveStatus'),btn=$('buySaveDraft'),rows=window.__buyReceiptReview||[],supplierId=$('buySupplier').value;
- const total=Number($('buyDocumentTotal').value);
- if(!supplierId){status.textContent='Selecciona un proveedor.';return}
- if(!rows.length||rows.some(r=>!r.description||!Number.isFinite(r.quantity)||r.quantity<=0||!Number.isFinite(r.total)||r.total<0)){status.textContent='Revisa que cada producto tenga descripción, cantidad mayor que cero y total válido.';return}
- if(!Number.isFinite(total)||total<0){status.textContent='Ingresa un total de boleta válido.';return}
- if(btn)btn.disabled=true;status.textContent='Guardando boleta pendiente de revisión…';
- try{
-  const payload={supplier_id:supplierId,document_number:$('buyDocumentNumber').value.trim()||null,document_date:$('buyDocumentDate').value||null,total,subtotal:rows.reduce((s,r)=>s+r.total,0),processing_status:'needs_review',source_type:'ocr',notes:'Registrada desde OCR; requiere revisión y aprobación del administrador.',created_by:user.id};
-  const {data:receipt,error}=await db.from('purchase_receipts').insert(payload).select('id').single();
-  if(error)throw error;
-  const items=rows.map((r,i)=>({receipt_id:receipt.id,line_number:i+1,raw_description:r.description,quantity:r.quantity,line_total:r.total,unit_cost:r.total/r.quantity,matched_product_id:r.product?.id||null,match_status:r.product?'matched':r.status==='Producto nuevo'?'new_product':'needs_review'}));
-  const saved=await db.from('purchase_receipt_items').insert(items);
-  if(saved.error){await db.from('purchase_receipts').delete().eq('id',receipt.id);throw saved.error;}
-  status.textContent='Boleta guardada correctamente como PENDIENTE DE REVISIÓN. No se modificaron existencias ni precios.';
-  $('buyOcrStatus').textContent='Boleta registrada para revisión.';
-  await loadBuyPriceComparison();
- }catch(err){status.textContent='No se pudo guardar la boleta: '+(err?.message||String(err));}
- finally{if(btn)btn.disabled=false;}
-}
-async function loadBuyPriceComparison(){
- const box=$('buyPriceComparisonList');if(!box)return;
- const {data,error}=await db.from('purchase_receipt_items').select('matched_product_id,unit_cost,raw_description,created_at,purchase_receipts!inner(document_date,document_number,processing_status,supplier_id,suppliers(name))').eq('purchase_receipts.processing_status','approved').not('matched_product_id','is',null).order('created_at',{ascending:false}).limit(300);
- if(error){box.textContent='No se pudo consultar el historial: '+error.message;return}
- const rows=data||[];if(!rows.length){box.textContent='Todavía no hay boletas aprobadas con costos vinculados. Las boletas pendientes no se usan como historial.';return}
- const latest=new Map();for(const r of rows)if(!latest.has(r.matched_product_id))latest.set(r.matched_product_id,r);
- box.className='buy-stat';box.innerHTML='<strong>Últimos costos de compra aprobados</strong><div style="overflow-x:auto"><table class="data-table" style="width:100%"><thead><tr><th>Producto</th><th>Costo unitario</th><th>Proveedor</th><th>Fecha</th></tr></thead><tbody>'+Array.from(latest.values()).map(r=>'<tr><td>'+esc(r.raw_description)+'</td><td>'+moneyUnit(r.unit_cost)+'</td><td>'+esc(r.purchase_receipts?.suppliers?.name||'—')+'</td><td>'+esc(r.purchase_receipts?.document_date||'—')+'</td></tr>').join('')+'</tbody></table></div>';
+ return groups.filter(x=>x.description&&Number.isFinite(x.total)&&x.total>=0).map(x=>({...x,description:x.description.replace(/\s+/g,' ').trim()}));
 }
 async function analyzeBuyReceiptText(){
  const box=$('buyParsedReview');if(!box)return;
