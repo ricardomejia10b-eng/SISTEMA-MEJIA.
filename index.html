@@ -1144,38 +1144,40 @@ function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0
 function parseBuyReceiptLines(raw){
  const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const groups=[];let current=null;
- const moneyRe=/(?:PEN|PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*)/i;
+ const moneyRe=/(?:PEN|PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*|[A-Z][,.][0-9]+)/i;
+ const isSummary=s=>/^\s*(?:total|subtotal|igv|m\.?\s*pago|forma\s+de\s+pago|estado\s+de\s+pago|cliente|vendedor|venta\s+n[.ºo])/i.test(s.replace(/^[^A-Za-z]+/,''));
  const parseAmount=value=>{
   let v=String(value||'').toUpperCase().replace(/\s/g,'');
-  if(v.startsWith('S'))v='5.'+v.slice(1).replace(/^[,.]/,'');
-  else v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1');
-  const n=Number(v.replace(',','.'));
-  return n;
+  v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1').replace(/S/g,'5');
+  if(/^[,.]/.test(v))v='0'+v;
+  return Number(v.replace(',','.'));
  };
- const flush=()=>{if(current)groups.push(current);current=null};
+ const flush=()=>{if(current&&current.description&&Number.isFinite(current.total)&&current.total>=0)groups.push(current);current=null};
  for(const rawLine of lines){
-  const marker=/^[^A-Za-z0-9]*[=›>]+\s*[-–—]?\s*[A-Za-zÁÉÍÓÚÑ]/i.test(rawLine);
-  const line=rawLine.replace(/^[^A-Za-z0-9]+/,'').replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/i,'').trim();
-  const money=line.match(moneyRe);
-  const before=money?line.slice(0,money.index).trim():line;
-  const qtyMatch=before.match(/^(?:[^\w]*)(\d+(?:[.,]\d+)?)\s+(.+)$/);
-  const startsNew=!!qtyMatch||marker;
-  if(startsNew&&current)flush();
+  const cleaned=rawLine.replace(/^[^A-Za-z0-9]+/,'').trim();
+  if(!cleaned||isSummary(cleaned)){flush();continue}
+  const money=cleaned.match(moneyRe);
+  const before=money?cleaned.slice(0,money.index).trim():cleaned;
+  const qtyMatch=before.match(/^(?:[a-z]\s+){0,2}(\d{1,3}(?:[.,]\d+)?)\s+([A-Za-zÁÉÍÓÚÑ].*)$/i);
+  const hasProductLead=/^[A-Za-zÁÉÍÓÚÑ]/.test(before.replace(/^(?:[a-z]\s+){1,3}/i,'').trim());
+  const looksLikeNew=!!qtyMatch||(!current&&hasProductLead)||(/^[=›>“”"'~\-]+\s*[A-Za-zÁÉÍÓÚÑ]/.test(rawLine));
+  if(looksLikeNew&&current)flush();
   if(money){
-   const description=qtyMatch?qtyMatch[2].trim():(marker?before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim():before);
-   const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):1;
-   current={description,quantity,total:parseAmount(money[1]),unitCost:0,quantityNeedsReview:!qtyMatch,amountText:money[1],rawLines:[rawLine]};
-   current.unitCost=quantity>0?current.total/quantity:0;
-  }else if(startsNew){
-   current={description:qtyMatch?qtyMatch[2].trim():before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim(),quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):1,total:null,unitCost:0,quantityNeedsReview:!qtyMatch,amountText:'',rawLines:[rawLine]};
+   const description=qtyMatch?qtyMatch[2].trim():before.replace(/^(?:[a-z]\s+){1,3}/i,'').replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
+   if(!description||isSummary(description)){flush();continue}
+   const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):null;
+   const total=parseAmount(money[1]);
+   current={description,quantity,total,unitCost:quantity&&quantity>0?total/quantity:null,quantityNeedsReview:quantity===null,amountText:money[1],rawLines:[rawLine]};
+  }else if(looksLikeNew){
+   const description=qtyMatch?qtyMatch[2].trim():before.replace(/^(?:[a-z]\s+){1,3}/i,'').replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
+   if(description&&!isSummary(description))current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:null,unitCost:null,quantityNeedsReview:!qtyMatch,amountText:'',rawLines:[rawLine]};
   }else if(current){
-   current.description=(current.description+' '+line).replace(/\s+/g,' ').trim();
+   current.description=(current.description+' '+cleaned).replace(/\s+/g,' ').trim();
    current.rawLines.push(rawLine);
   }
-  if(money&&current&&(!Number.isFinite(current.total)||current.total<0)){current.total=null}
  }
  flush();
- return groups.filter(x=>x.description&&Number.isFinite(x.total)&&x.total>=0).map(x=>({...x,description:x.description.replace(/\s+/g,' ').trim()}));
+ return groups.map(x=>({...x,description:x.description.replace(/\s+/g,' ').trim()}));
 }
 async function analyzeBuyReceiptText(){
  const box=$('buyParsedReview');if(!box)return;
