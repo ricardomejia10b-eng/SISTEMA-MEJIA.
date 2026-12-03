@@ -704,6 +704,11 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
      <label for="buyOcrText">Texto reconocido (editable para corregir errores)</label>
      <textarea id="buyOcrText" rows="9" placeholder="Aquí aparecerá el texto extraído de la boleta." style="width:100%"></textarea>
      <p class="buy-note">La lectura se realiza en el navegador. El texto no actualiza precios ni existencias automáticamente.</p>
+     <div class="buy-actions" style="margin-top:10px"><button type="button" id="buyAnalyzeText" class="secondary">Organizar productos detectados</button></div>
+     <div id="buyParsedReview" class="buy-stat" style="margin-top:12px">
+      <strong>Detalle de productos</strong>
+      <p class="buy-note">Después de leer la boleta, organiza aquí las cantidades, productos y costos para compararlos con tu catálogo.</p>
+     </div>
     </div>
    </article>
    <article class="buy-card"><h3><span>✓</span> Revisión de productos</h3>
@@ -1129,10 +1134,61 @@ $('buyRunOcr')?.addEventListener('click',async()=>{
   worker=await Tesseract.createWorker('spa',1,{logger:m=>{if(m.status)$('buyOcrStatus').textContent='Lectura: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'');},workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',langPath:'https://tessdata.projectnaptha.com/4.0.0',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js'});
   const result=await worker.recognize(file);
   $('buyOcrText').value=(result.data.text||'').trim();
-  $('buyOcrStatus').textContent=$('buyOcrText').value?'Lectura terminada. Revisa y corrige el texto reconocido.':'No se detectó texto legible. Prueba con una foto más nítida.';
+  $('buyOcrStatus').textContent=$('buyOcrText').value?'Lectura terminada. Ahora organiza los productos detectados.':'No se detectó texto legible. Prueba con una foto más nítida.';
+  if($('buyOcrText').value)await analyzeBuyReceiptText();
  }catch(err){$('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);}
  finally{if(worker)await worker.terminate();btn.disabled=false;}
 });
+
+function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function parseBuyReceiptLines(raw){
+ const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const items=[];let pending=[];
+ for(const line of lines){
+  const m=line.match(/(?:PEN\\s*|S\\/\\s*)(\\d+(?:[.,]\\d{1,2})?)/i);
+  if(!m){pending.push(line);continue}
+  const before=line.slice(0,m.index).trim();
+  const combined=[...pending,before].filter(Boolean).join(' ').replace(/\\s+/g,' ').trim();pending=[];
+  const q=combined.match(/^(\\d+(?:[.,]\\d+)?)\\s+(.+)$/);
+  if(!q)continue;
+  const quantity=Number(q[1].replace(',','.'));
+  const description=q[2].trim();
+  const total=Number(m[1].replace(',','.'));
+  if(quantity>0&&description&&Number.isFinite(total))items.push({description,quantity,total,unitCost:total/quantity});
+ }
+ return items;
+}
+async function analyzeBuyReceiptText(){
+ const box=$('buyParsedReview');if(!box)return;
+ const supplierId=$('buySupplier').value;
+ if(!supplierId){box.innerHTML='<strong>Selecciona un proveedor</strong><p class="buy-note">Elige INVERSIONES ALVARADO antes de revisar esta boleta.</p>';return}
+ const items=parseBuyReceiptLines($('buyOcrText').value);
+ if(!items.length){box.innerHTML='<strong>No se detectaron líneas de productos</strong><p class="buy-note">Corrige el texto reconocido o vuelve a tomar la fotografía con mejor iluminación.</p>';return}
+ box.innerHTML='<strong>Comparando '+items.length+' líneas con el inventario…</strong>';
+ const {data:catalog,error}=await db.from('products').select('id,name,code,barcode,stock,retail_price,wholesale_price,price').limit(2000);
+ if(error){box.innerHTML='<strong>No se pudo consultar el inventario</strong><p class="buy-note">'+esc(error.message)+'</p>';return}
+ const rows=items.map((it,index)=>{
+  const needle=normalizeBuyText(it.description);
+  let best=null,bestScore=0;
+  for(const p of catalog||[]){
+   const name=normalizeBuyText(p.name);
+   let score=name===needle?1:(name.includes(needle)||needle.includes(name)?Math.min(name.length,needle.length)/Math.max(name.length,needle.length):0);
+   const tokens=needle.split(' ').filter(t=>t.length>2);
+   if(tokens.length){const hits=tokens.filter(t=>name.includes(t)).length/tokens.length;score=Math.max(score,hits*.88)}
+   if(score>bestScore){best=p;bestScore=score}
+  }
+  const matched=bestScore>=.72;
+  return {...it,index,product:matched?best:null,score:bestScore,status:matched?'Coincidencia probable':'Revisar / posible producto nuevo'};
+ });
+ window.__buyReceiptReview=rows;
+ box.innerHTML='<strong>Productos detectados: '+rows.length+'</strong><p class="buy-note">Coincidencias sugeridas con el catálogo. Verifica los nombres antes de aprobar; no se ha cambiado el inventario.</p>'+
+ '<div style="overflow-x:auto"><table class="data-table" style="width:100%"><thead><tr><th>Descripción de boleta</th><th>Cant.</th><th>Total</th><th>Costo unit.</th><th>Comparación</th></tr></thead><tbody>'+
+ rows.map(r=>'<tr><td>'+esc(r.description)+(r.product?'<br><small>Catálogo: '+esc(r.product.name)+'</small>':'')+'</td><td>'+r.quantity+'</td><td>S/ '+r.total.toFixed(2)+'</td><td>S/ '+r.unitCost.toFixed(2)+'</td><td><span class="buy-note">'+(r.product?'Coincidencia sugerida ('+Math.round(r.score*100)+'%)':'No vinculada')+'</span></td></tr>').join('')+
+ '</tbody></table></div><p class="buy-note"><strong>Total detectado: S/ '+rows.reduce((a,r)=>a+r.total,0).toFixed(2)+'</strong></p>';
+}
+$('buyAnalyzeText')?.addEventListener('click',analyzeBuyReceiptText);
+$('buyOcrText')?.addEventListener('change',analyzeBuyReceiptText);
+
 async function loadBuySuppliers(){
  const list=$('buySupplierList');if(!list)return;
  const {data,error}=await db.from('suppliers').select('id,name,tax_id,contact_name,phone,visit_days,brands,is_active').order('name');
