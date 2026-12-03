@@ -1236,22 +1236,12 @@ async function analyzeBuyReceiptText(){
  if(!supplierId){box.innerHTML='<strong>Selecciona un proveedor</strong><p class="buy-note">Elige el proveedor antes de revisar esta boleta.</p>';return}
  const items=parseBuyReceiptLines($('buyOcrText').value);
  if(!items.length){box.innerHTML='<strong>No se detectaron líneas de productos</strong><p class="buy-note">Corrige el texto reconocido o vuelve a tomar la fotografía con mejor iluminación.</p>';return}
- box.innerHTML='<strong>Comparando '+items.length+' líneas con el inventario…</strong>';
+ box.innerHTML='<strong>Preparando '+items.length+' líneas para revisión…</strong>';
  const {data:catalog,error}=await db.from('products').select('id,name,code,barcode,stock,retail_price,wholesale_price,price').limit(2000);
  if(error){box.innerHTML='<strong>No se pudo consultar el inventario</strong><p class="buy-note">'+esc(error.message)+'</p>';return}
- const rows=items.map((it,index)=>{
-  const needle=normalizeBuyText(it.description);
-  let best=null,bestScore=0;
-  for(const p of catalog||[]){
-   const name=normalizeBuyText(p.name);
-   let score=name===needle?1:(name.includes(needle)||needle.includes(name)?Math.min(name.length,needle.length)/Math.max(name.length,needle.length):0);
-   const tokens=needle.split(' ').filter(t=>t.length>2);
-   if(tokens.length){const hits=tokens.filter(t=>name.includes(t)).length/tokens.length;score=Math.max(score,hits*.88)}
-   if(score>bestScore){best=p;bestScore=score}
-  }
-  const matched=bestScore>=.72;
-  return {...it,index,product:matched?best:null,score:bestScore,status:matched?'Coincidencia probable':'Revisar / posible producto nuevo'};
- });
+ // No vincular automáticamente por similitud: OCR imperfecto puede asociar otro producto.
+ // Se conserva la descripción reconocida y el administrador elige manualmente el producto correcto.
+ const rows=items.map((it,index)=>({...it,index,product:null,score:0,status:'Pendiente de vincular'}));
  window.__buyCatalog=catalog||[];
  renderBuyReceiptReview(rows,catalog||[]);
 }
