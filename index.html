@@ -1145,33 +1145,37 @@ function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0
 function parseBuyReceiptLines(raw){
  const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const groups=[];let current=null;
- const moneyRe=/(?:PEN|PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*|[A-Z][,.][0-9]+)/i;
+ const moneyRe=/(?:PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*|[A-Z][,.][0-9]+)/i;
  const isSummary=s=>/^\s*(?:total|subtotal|igv|m\.?\s*pago|forma\s+de\s+pago|estado\s+de\s+pago|cliente|vendedor|venta\s+n[.ºo])/i.test(s.replace(/^[^A-Za-z]+/,''));
  const parseAmount=value=>{
   let v=String(value||'').toUpperCase().replace(/\s/g,'');
+  const ambiguous=/^S\d$/i.test(v);
+  if(ambiguous)return {value:Number(v.slice(1)),needsReview:true};
   v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1').replace(/S/g,'5');
   if(/^[,.]/.test(v))v='0'+v;
-  return Number(v.replace(',','.'));
+  const n=Number(v.replace(',','.'));
+  return {value:n,needsReview:!Number.isFinite(n)};
  };
- const flush=()=>{if(current&&current.description&&Number.isFinite(current.total)&&current.total>=0)groups.push(current);current=null};
+ const flush=()=>{if(current&&current.description)groups.push(current);current=null};
  for(const rawLine of lines){
+  const hasMarker=/^\s*[=›>]+/.test(rawLine);
   const cleaned=rawLine.replace(/^[^A-Za-z0-9]+/,'').trim();
   if(!cleaned||isSummary(cleaned)){flush();continue}
   const money=cleaned.match(moneyRe);
   const before=money?cleaned.slice(0,money.index).trim():cleaned;
-  const qtyMatch=before.match(/^(?:[a-z]\s+){0,2}(\d{1,3}(?:[.,]\d+)?)\s+([A-Za-zÁÉÍÓÚÑ].*)$/i);
-  const hasProductLead=/^[A-Za-zÁÉÍÓÚÑ]/.test(before.replace(/^(?:[a-z]\s+){1,3}/i,'').trim());
-  const looksLikeNew=!!qtyMatch||(!current&&hasProductLead)||(/^[=›>“”"'~\-]+\s*[A-Za-zÁÉÍÓÚÑ]/.test(rawLine));
-  if(looksLikeNew&&current)flush();
+  const withoutNoise=before.replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/,'').trim();
+  const qtyMatch=withoutNoise.match(/^(\d{1,3}(?:[.,]\d+)?)\s+([A-Za-zÁÉÍÓÚÑ].*)$/i);
+  const startsNew=!!qtyMatch||hasMarker;
+  if((startsNew||money)&&current)flush();
   if(money){
-   const description=qtyMatch?qtyMatch[2].trim():before.replace(/^(?:[a-z]\s+){1,3}/i,'').replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
-   if(!description||isSummary(description)){flush();continue}
-   const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):null;
-   const total=parseAmount(money[1]);
-   current={description,quantity,total,unitCost:quantity&&quantity>0?total/quantity:null,quantityNeedsReview:quantity===null,amountText:money[1],rawLines:[rawLine]};
-  }else if(looksLikeNew){
-   const description=qtyMatch?qtyMatch[2].trim():before.replace(/^(?:[a-z]\s+){1,3}/i,'').replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
-   if(description&&!isSummary(description))current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:null,unitCost:null,quantityNeedsReview:!qtyMatch,amountText:'',rawLines:[rawLine]};
+   const description=(qtyMatch?qtyMatch[2]:withoutNoise).replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
+   if(!description||isSummary(description))continue;
+   const parsed=parseAmount(money[1]);
+   current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:parsed.value,unitCost:null,quantityNeedsReview:!qtyMatch,amountNeedsReview:parsed.needsReview,amountText:money[1],rawLines:[rawLine]};
+   current.unitCost=current.quantity>0&&Number.isFinite(current.total)?current.total/current.quantity:null;
+  }else if(startsNew){
+   const description=(qtyMatch?qtyMatch[2]:withoutNoise).replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim();
+   if(description&&!isSummary(description))current={description,quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):null,total:null,unitCost:null,quantityNeedsReview:!qtyMatch,amountNeedsReview:true,amountText:'',rawLines:[rawLine]};
   }else if(current){
    current.description=(current.description+' '+cleaned).replace(/\s+/g,' ').trim();
    current.rawLines.push(rawLine);
@@ -1187,7 +1191,7 @@ function renderBuyReceiptReview(rows,catalog){
  if(!$('buyDocumentTotal').value)$('buyDocumentTotal').value=total.toFixed(2);
  const options='<option value="__review__">Pendiente de vincular</option><option value="__new__">Producto nuevo</option>'+window.__buyCatalog.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
  box.innerHTML='<strong>Productos detectados: '+rows.length+'</strong><p class="buy-note">Corrige descripción, cantidad, total y vinculación. El costo unitario se calcula automáticamente. Los cambios aún no afectan el inventario.</p><div style="overflow-x:auto"><table class="data-table" style="width:100%"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Total S/</th><th>Costo unit. S/</th><th>Producto del catálogo</th></tr></thead><tbody>'+
- rows.map((r,i)=>'<tr><td><input data-buy-field="description" data-index="'+i+'" value="'+esc(r.description)+'" style="min-width:150px;width:100%"></td><td><input data-buy-field="quantity" data-index="'+i+'" type="number" min="0.000001" step="0.000001" value="'+(r.quantity??'')+'" placeholder="Revisar" style="width:90px"></td><td><input data-buy-field="total" data-index="'+i+'" type="number" min="0" step="0.01" value="'+(Number(r.total)||0).toFixed(2)+'" style="width:100px"></td><td data-buy-unitcost="'+i+'">'+(r.quantity&&r.total!==null?moneyUnit(r.total/r.quantity):'Pendiente')+'</td><td><select data-buy-field="product" data-index="'+i+'" style="min-width:170px">'+options+'</select><small class="buy-note" style="display:block">'+(r.product?'Sugerencia: '+esc(r.product.name)+' ('+Math.round(r.score*100)+'%)':'Sin coincidencia segura')+'</small></td></tr>').join('')+
+ rows.map((r,i)=>'<tr><td><input data-buy-field="description" data-index="'+i+'" value="'+esc(r.description)+'" style="min-width:150px;width:100%"></td><td><input data-buy-field="quantity" data-index="'+i+'" type="number" min="0.000001" step="0.000001" value="'+(r.quantity??'')+'" placeholder="Revisar" style="width:90px"></td><td><input data-buy-field="total" data-index="'+i+'" type="number" min="0" step="0.01" value="'+(Number(r.total)||0).toFixed(2)+'" style="width:100px">'+(r.amountNeedsReview?'<small class="buy-note" style="display:block;color:#b45309">Verificar importe OCR: '+esc(r.amountText||'sin importe')+'</small>':'')</td><td data-buy-unitcost="'+i+'">'+(r.quantity&&r.total!==null?moneyUnit(r.total/r.quantity):'Pendiente')+'</td><td><select data-buy-field="product" data-index="'+i+'" style="min-width:170px">'+options+'</select><small class="buy-note" style="display:block">'+(r.product?'Sugerencia: '+esc(r.product.name)+' ('+Math.round(r.score*100)+'%)':'Sin coincidencia segura')+'</small></td></tr>').join('')+
  '</tbody></table></div><p class="buy-note"><strong>Total de líneas: '+money(total)+'</strong></p><div class="buy-actions"><button type="button" id="buySaveDraft">Guardar boleta para revisión</button></div><p id="buySaveStatus" class="buy-note" aria-live="polite"></p>';
  rows.forEach((r,i)=>{const s=box.querySelector('select[data-buy-index="'+i+'"]');});
  box.querySelectorAll('[data-buy-field="product"]').forEach(sel=>{const i=Number(sel.dataset.index),r=rows[i];sel.value=r.product?.id||'__review__';});
