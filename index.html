@@ -1142,29 +1142,39 @@ $('buyRunOcr')?.addEventListener('click',async()=>{
 
 function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function parseBuyReceiptLines(raw){
- const lines=String(raw||'').split(/\r?\n/).map(x=>x.replace(/[|]/g,' ').trim()).filter(Boolean);
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const groups=[];let current=null;
  const moneyRe=/(?:PEN|PEN\.?|S\/)\s*([0-9][0-9.,]*|[A-Z][0-9][0-9.,]*)/i;
- const cleanLead=s=>s.replace(/^[^A-Za-z0-9]+/,'').replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/i,'').trim();
+ const parseAmount=value=>{
+  let v=String(value||'').toUpperCase().replace(/\s/g,'');
+  if(v.startsWith('S'))v='5.'+v.slice(1).replace(/^[,.]/,'');
+  else v=v.replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1');
+  const n=Number(v.replace(',','.'));
+  return n;
+ };
+ const flush=()=>{if(current)groups.push(current);current=null};
  for(const rawLine of lines){
-  const line=cleanLead(rawLine);
+  const marker=/^[^A-Za-z0-9]*[=›>]+\s*[-–—]?\s*[A-Za-zÁÉÍÓÚÑ]/i.test(rawLine);
+  const line=rawLine.replace(/^[^A-Za-z0-9]+/,'').replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/i,'').trim();
   const money=line.match(moneyRe);
+  const before=money?line.slice(0,money.index).trim():line;
+  const qtyMatch=before.match(/^(?:[^\w]*)(\d+(?:[.,]\d+)?)\s+(.+)$/);
+  const startsNew=!!qtyMatch||marker;
+  if(startsNew&&current)flush();
   if(money){
-   if(current)groups.push(current);
-   const before=line.slice(0,money.index).trim();
-   const qtyMatch=before.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s+(?=[A-Za-zÁÉÍÓÚÑ])/);
+   const description=qtyMatch?qtyMatch[2].trim():(marker?before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim():before);
    const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):1;
-   let description=before;
-   if(qtyMatch)description=before.slice(qtyMatch.index+qtyMatch[0].length).trim();
-   let amountText=money[1].toUpperCase().replace(/A/g,'3').replace(/S/g,'5').replace(/O/g,'0').replace(/I/g,'1');
-   const total=Number(amountText.replace(',','.'));
-   current={description,quantity,total,unitCost:quantity>0?total/quantity:0,quantityNeedsReview:!qtyMatch,amountText:money[1],rawLines:[rawLine]};
+   current={description,quantity,total:parseAmount(money[1]),unitCost:0,quantityNeedsReview:!qtyMatch,amountText:money[1],rawLines:[rawLine]};
+   current.unitCost=quantity>0?current.total/quantity:0;
+  }else if(startsNew){
+   current={description:qtyMatch?qtyMatch[2].trim():before.replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').trim(),quantity:qtyMatch?Number(qtyMatch[1].replace(',','.')):1,total:null,unitCost:0,quantityNeedsReview:!qtyMatch,amountText:'',rawLines:[rawLine]};
   }else if(current){
    current.description=(current.description+' '+line).replace(/\s+/g,' ').trim();
    current.rawLines.push(rawLine);
   }
+  if(money&&current&&(!Number.isFinite(current.total)||current.total<0)){current.total=null}
  }
- if(current)groups.push(current);
+ flush();
  return groups.filter(x=>x.description&&Number.isFinite(x.total)&&x.total>=0).map(x=>({...x,description:x.description.replace(/\s+/g,' ').trim()}));
 }
 async function analyzeBuyReceiptText(){
