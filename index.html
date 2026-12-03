@@ -1140,16 +1140,16 @@ $('buyRunOcr')?.addEventListener('click',async()=>{
  finally{if(worker)await worker.terminate();btn.disabled=false;}
 });
 
-function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function parseBuyReceiptLines(raw){
- const lines=String(raw||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const items=[];let pending=[];
  for(const line of lines){
-  const m=line.match(/(?:PEN\\s*|S\\/\\s*)(\\d+(?:[.,]\\d{1,2})?)/i);
+  const m=line.match(/(?:PEN\s*|S\/\s*)(\d+(?:[.,]\d{1,2})?)/i);
   if(!m){pending.push(line);continue}
   const before=line.slice(0,m.index).trim();
-  const combined=[...pending,before].filter(Boolean).join(' ').replace(/\\s+/g,' ').trim();pending=[];
-  const q=combined.match(/^(\\d+(?:[.,]\\d+)?)\\s+(.+)$/);
+  const combined=[...pending,before].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();pending=[];
+  const q=combined.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
   if(!q)continue;
   const quantity=Number(q[1].replace(',','.'));
   const description=q[2].trim();
