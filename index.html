@@ -696,6 +696,15 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
     <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
     <p id="buyFileName" class="buy-note">Todavía no has seleccionado un documento.</p>
     <div class="buy-warning">La lectura automática (OCR) y el registro de la compra se conectarán en la siguiente fase. Por ahora esta pantalla es la vista inicial de pruebas.</div>
+    <div class="buy-stat" style="margin-top:12px">
+     <strong>Lectura de boleta (OCR)</strong>
+     <p class="buy-note">Selecciona una fotografía para extraer el texto. Revisa los datos reconocidos antes de registrar una compra.</p>
+     <button type="button" id="buyRunOcr" disabled>Leer documento seleccionado</button>
+     <p id="buyOcrStatus" class="buy-note" aria-live="polite">Selecciona una imagen para comenzar.</p>
+     <label for="buyOcrText">Texto reconocido (editable para corregir errores)</label>
+     <textarea id="buyOcrText" rows="9" placeholder="Aquí aparecerá el texto extraído de la boleta." style="width:100%"></textarea>
+     <p class="buy-note">La lectura se realiza en el navegador. El texto no actualiza precios ni existencias automáticamente.</p>
+    </div>
    </article>
    <article class="buy-card"><h3><span>✓</span> Revisión de productos</h3>
     <div class="buy-stat"><strong>Productos existentes</strong><p class="buy-note">Se vincularán con el catálogo para comparar costos sin duplicarlos.</p></div>
@@ -715,6 +724,7 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
  <div id="buyPanePrices" class="buy-subpane hidden"><div class="buy-card"><h3><span>▥</span> Comparación de precios</h3><p class="muted">Cada boleta aprobada alimentará el historial de costos por producto y proveedor.</p><div class="buy-empty">Todavía no hay costos nuevos para comparar.</div><p class="buy-note">Los precios de venta solo cambiarán cuando el administrador apruebe una propuesta.</p></div></div>
  <div id="buyPaneOrders" class="buy-subpane hidden"><div class="buy-card"><h3><span>🚚</span> Solicitudes a proveedores</h3><p class="muted">Pedidos organizados por distribuidora y día de visita.</p><div class="buy-empty">Todavía no hay solicitudes registradas.</div><p class="buy-note">La recepción confirmada podrá generar el movimiento de inventario, previa autorización.</p></div></div>
 </section></section></main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const SUPABASE_URL=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_URL, SUPABASE_ANON_KEY=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_ANON_KEY;
 if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error('Falta la configuración pública de Supabase para este entorno.');
@@ -1102,8 +1112,27 @@ document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListe
  document.querySelectorAll('#compras .buy-subpane').forEach(x=>x.classList.toggle('hidden',x.id!=='buyPane'+b.dataset.buyPane.charAt(0).toUpperCase()+b.dataset.buyPane.slice(1)));
 }));
 $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
-$('buyFile')?.addEventListener('change',e=>{$('buyFileName').textContent=e.target.files?.[0]?'Documento seleccionado: '+e.target.files[0].name:'Todavía no has seleccionado un documento.'});
-$('buyScan')?.addEventListener('click',()=>notice('globalMsg','El escaneo OCR de boletas se integrará en la siguiente fase. Esta vista todavía no procesa documentos.','notice'));
+$('buyFile')?.addEventListener('change',e=>{
+ const file=e.target.files?.[0];
+ $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Todavía no has seleccionado un documento.';
+ $('buyRunOcr').disabled=!file||!file.type.startsWith('image/');
+ $('buyOcrStatus').textContent=file?(file.type.startsWith('image/')?'Imagen lista para lectura.':'Para esta primera versión OCR selecciona una fotografía JPG, PNG o WEBP.'):'Selecciona una imagen para comenzar.';
+ $('buyOcrText').value='';
+});
+$('buyScan')?.addEventListener('click',()=>$('buyFile').click());
+$('buyRunOcr')?.addEventListener('click',async()=>{
+ const file=$('buyFile').files?.[0];if(!file||!file.type.startsWith('image/'))return;
+ const btn=$('buyRunOcr');btn.disabled=true;$('buyOcrStatus').textContent='Preparando motor OCR en español…';
+ let worker;
+ try{
+  if(!window.Tesseract)throw new Error('No se pudo cargar el motor OCR. Comprueba tu conexión e inténtalo nuevamente.');
+  worker=await Tesseract.createWorker('spa',1,{logger:m=>{if(m.status)$('buyOcrStatus').textContent='Lectura: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'');},workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',langPath:'https://tessdata.projectnaptha.com/4.0.0',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js'});
+  const result=await worker.recognize(file);
+  $('buyOcrText').value=(result.data.text||'').trim();
+  $('buyOcrStatus').textContent=$('buyOcrText').value?'Lectura terminada. Revisa y corrige el texto reconocido.':'No se detectó texto legible. Prueba con una foto más nítida.';
+ }catch(err){$('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);}
+ finally{if(worker)await worker.terminate();btn.disabled=false;}
+});
 async function loadBuySuppliers(){
  const list=$('buySupplierList');if(!list)return;
  const {data,error}=await db.from('suppliers').select('id,name,tax_id,contact_name,phone,visit_days,brands,is_active').order('name');
