@@ -719,43 +719,38 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
   <button type="button" data-buy-pane="orders">🚚 Solicitudes a proveedores</button>
  </div>
  <div id="buyPaneReceipts" class="buy-subpane">
-  <div class="buy-grid">
-   <article class="buy-card"><h3><span>▤</span> Registrar boleta</h3>
-    <label for="buySupplier">Proveedor</label><select id="buySupplier"><option value="">Primero registra o selecciona un proveedor</option></select>
-    <div class="buy-actions" style="margin-top:12px"><button type="button" id="buyUpload">↑ Cargar PDF o imagen</button><button type="button" class="secondary" id="buyScan">▣ Escanear boleta</button></div>
+  <div class="buy-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
+   <article class="buy-card">
+    <h3>Registrar boleta</h3>
+    <label for="buySupplier">Proveedor</label>
+    <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
+    <div class="buy-actions" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+     <button type="button" id="buyUpload">Cargar PDF o imagen</button>
+     <button type="button" class="secondary" id="buyScan">Tomar foto</button>
+    </div>
     <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
-    <p id="buyFileName" class="buy-note">Todavía no has seleccionado un documento.</p>
-    <div class="buy-warning">La lectura OCR está disponible. Revisa y corrige los datos antes de guardar la boleta como pendiente de aprobación. Guardarla no modifica existencias ni precios.</div>
-     <div class="buy-form-grid" style="margin-top:10px"><div><label for="buyDocumentNumber">N.º de boleta</label><input id="buyDocumentNumber" placeholder="Número de documento"></div><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01" placeholder="0.00"></div></div>
-    <div class="buy-stat" style="margin-top:12px">
-     <strong>Lectura de boleta (OCR)</strong>
-     <p class="buy-note">Selecciona una fotografía para extraer el texto. Revisa los datos reconocidos antes de registrar una compra.</p>
-     <button type="button" id="buyRunOcr" disabled>Leer documento seleccionado</button>
-     <p id="buyOcrStatus" class="buy-note" aria-live="polite">Selecciona una imagen para comenzar.</p>
-     <label for="buyOcrText">Texto reconocido (editable para corregir errores)</label>
-     <textarea id="buyOcrText" rows="9" placeholder="Aquí aparecerá el texto extraído de la boleta." style="width:100%"></textarea>
-     <p class="buy-note">La lectura se realiza en el navegador. El texto no actualiza precios ni existencias automáticamente.</p>
-     <div class="buy-actions" style="margin-top:10px"><button type="button" id="buyAnalyzeText" class="secondary">Organizar productos detectados</button></div>
-     <div id="buyParsedReview" class="buy-stat" style="margin-top:12px">
-      <strong>Detalle de productos</strong>
-      <p class="buy-note">Después de leer la boleta, organiza aquí las cantidades, productos y costos para compararlos con tu catálogo.</p>
-     </div>
+    <p id="buyFileName" class="buy-note" aria-live="polite">Adjunta la boleta para comenzar.</p>
+    <p class="buy-note">Al seleccionar una imagen, el sistema iniciará la lectura automáticamente.</p>
+    <div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
+    <div class="hidden">
+     <input id="buyDocumentNumber" placeholder="Número de documento">
+     <input id="buyDocumentDate" type="date">
+     <input id="buyDocumentTotal" type="number" min="0" step="0.01">
+     <button type="button" id="buyRunOcr" disabled>Leer documento</button>
+     <textarea id="buyOcrText"></textarea>
+     <button type="button" id="buyAnalyzeText">Organizar productos</button>
     </div>
    </article>
-   <article class="buy-card"><h3><span>✓</span> Revisión de productos</h3>
-    <div class="buy-stat"><strong>Productos existentes</strong><p class="buy-note">Se vincularán con el catálogo para comparar costos sin duplicarlos.</p></div>
-    <div class="buy-stat"><strong>Productos nuevos</strong><p class="buy-note">Se enviarán a revisión para completar sus datos antes de agregarlos al inventario.</p></div>
-    <div class="buy-empty">Aún no hay boletas procesadas.</div>
-   </article>
-   <article class="buy-card"><h3><span>＋</span> Alta de proveedor</h3>
-    <form id="buySupplierForm">
-     <div class="buy-form-grid"><div><label for="buySupplierName">Nombre de distribuidora *</label><input id="buySupplierName" required placeholder="Ej. Distribuidora El Sol"></div><div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc" inputmode="numeric" maxlength="11" placeholder="RUC"></div><div><label for="buySupplierContact">Vendedor / contacto</label><input id="buySupplierContact" placeholder="Nombre de contacto"></div><div><label for="buySupplierPhone">Teléfono</label><input id="buySupplierPhone" placeholder="Teléfono"></div><div><label for="buySupplierDays">Días de visita (puedes elegir varios)</label><select id="buySupplierDays" multiple size="4"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option></select></div><div><label for="buySupplierBrands">Marcas que distribuye</label><input id="buySupplierBrands" placeholder="Separadas por coma"></div></div>
-     <label for="buySupplierNotes">Observaciones</label><input id="buySupplierNotes" placeholder="Rutas, horarios u otra información">
-     <div class="buy-actions" style="margin-top:12px"><button type="submit">Guardar proveedor</button></div>
-    </form>
-    <div class="buy-stat" style="margin-top:14px"><strong>Proveedores registrados</strong><div id="buySupplierList" class="buy-note">Cargando proveedores...</div></div>
+   <article class="buy-card">
+    <h3>Datos de la boleta</h3>
+    <p class="buy-note">Aquí aparecerán el número, la fecha, el total y los productos reconocidos.</p>
+    <div id="buyParsedReview" class="buy-stat">
+     <strong>Esperando documento</strong>
+     <p class="buy-note">Adjunta una fotografía para mostrar aquí su lectura y el detalle de productos.</p>
+    </div>
    </article>
   </div>
+  <div class="hidden" aria-hidden="true"><div id="buySupplierList">Proveedores registrados</div></div>
  </div>
  <div id="buyPanePrices" class="buy-subpane hidden"><div class="buy-card"><h3><span>▥</span> Comparación de precios</h3><p class="muted">Cada boleta aprobada alimentará el historial de costos por producto y proveedor.</p><div id="buyPriceComparisonList" class="buy-empty">Guarda una boleta revisada para consultar sus costos frente a compras aprobadas anteriores.</div><p class="buy-note">La comparación usa únicamente compras aprobadas. Los precios de venta y las existencias no cambian al guardar una boleta pendiente.</p></div></div>
  <div id="buyPaneOrders" class="buy-subpane hidden"><div class="buy-card"><h3><span>🚚</span> Solicitudes a proveedores</h3><p class="muted">Pedidos organizados por distribuidora y día de visita.</p><div class="buy-empty">Todavía no hay solicitudes registradas.</div><p class="buy-note">La recepción confirmada podrá generar el movimiento de inventario, previa autorización.</p></div></div>
@@ -1150,12 +1145,25 @@ document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListe
 $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
 $('buyFile')?.addEventListener('change',e=>{
  const file=e.target.files?.[0];
- $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Todavía no has seleccionado un documento.';
+ $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Adjunta la boleta para comenzar.';
  $('buyRunOcr').disabled=!file||!file.type.startsWith('image/');
- $('buyOcrStatus').textContent=file?(file.type.startsWith('image/')?'Imagen lista para lectura.':'Para esta primera versión OCR selecciona una fotografía JPG, PNG o WEBP.'):'Selecciona una imagen para comenzar.';
  $('buyOcrText').value='';
+ if(!file){$('buyOcrStatus').textContent='';return;}
+ if(file.type.startsWith('image/')){
+  $('buyOcrStatus').textContent='Leyendo la boleta automáticamente…';
+  $('buyParsedReview').innerHTML='<strong>Procesando documento…</strong><p class="buy-note">Estamos extrayendo los datos y productos.</p>';
+  $('buyRunOcr').click();
+ }else{
+  $('buyOcrStatus').textContent='PDF adjuntado. En esta versión la lectura automática está disponible para fotografías.';
+  $('buyParsedReview').innerHTML='<strong>PDF adjuntado</strong><p class="buy-note">Para extraer los datos automáticamente, adjunta una fotografía de la boleta.</p>';
+ }
 });
-$('buyScan')?.addEventListener('click',()=>$('buyFile').click());
+$('buyScan')?.addEventListener('click',()=>{
+ const input=$('buyFile');input.setAttribute('accept','image/*');input.setAttribute('capture','environment');input.click();
+});
+$('buyUpload')?.addEventListener('click',()=>{
+ const input=$('buyFile');input.removeAttribute('capture');input.setAttribute('accept','application/pdf,image/*');input.click();
+});
 $('buyRunOcr')?.addEventListener('click',async()=>{
  const file=$('buyFile').files?.[0];if(!file||!file.type.startsWith('image/'))return;
  const btn=$('buyRunOcr');btn.disabled=true;$('buyOcrStatus').textContent='Preparando motor OCR en español…';
