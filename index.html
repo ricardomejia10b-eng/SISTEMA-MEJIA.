@@ -730,7 +730,7 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
     </div>
     <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
     <p id="buyFileName" class="buy-note" aria-live="polite">Adjunta la boleta para comenzar.</p>
-    <p class="buy-note">Al seleccionar una imagen, el sistema iniciará la lectura automáticamente.</p>
+    <p class="buy-note">El PDF digital se lee directamente; si es escaneado, se aplica OCR local en el navegador. El archivo original queda guardado de forma privada.</p>
     <div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
     <div class="hidden">
      <input id="buyDocumentNumber" placeholder="Número de documento">
@@ -755,6 +755,7 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
  <div id="buyPanePrices" class="buy-subpane hidden"><div class="buy-card"><h3><span>▥</span> Comparación de precios</h3><p class="muted">Cada boleta aprobada alimentará el historial de costos por producto y proveedor.</p><div id="buyPriceComparisonList" class="buy-empty">Guarda una boleta revisada para consultar sus costos frente a compras aprobadas anteriores.</div><p class="buy-note">La comparación usa únicamente compras aprobadas. Los precios de venta y las existencias no cambian al guardar una boleta pendiente.</p></div></div>
  <div id="buyPaneOrders" class="buy-subpane hidden"><div class="buy-card"><h3><span>🚚</span> Solicitudes a proveedores</h3><p class="muted">Pedidos organizados por distribuidora y día de visita.</p><div class="buy-empty">Todavía no hay solicitudes registradas.</div><p class="buy-note">La recepción confirmada podrá generar el movimiento de inventario, previa autorización.</p></div></div>
 </section></section></main>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const SUPABASE_URL=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_URL, SUPABASE_ANON_KEY=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_ANON_KEY;
@@ -1146,17 +1147,12 @@ $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
 $('buyFile')?.addEventListener('change',e=>{
  const file=e.target.files?.[0];
  $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Adjunta la boleta para comenzar.';
- $('buyRunOcr').disabled=!file||!file.type.startsWith('image/');
+ $('buyRunOcr').disabled=!file;
  $('buyOcrText').value='';
  if(!file){$('buyOcrStatus').textContent='';return;}
- if(file.type.startsWith('image/')){
-  $('buyOcrStatus').textContent='Leyendo la boleta automáticamente…';
-  $('buyParsedReview').innerHTML='<strong>Procesando documento…</strong><p class="buy-note">Estamos extrayendo los datos y productos.</p>';
-  $('buyRunOcr').click();
- }else{
-  $('buyOcrStatus').textContent='PDF adjuntado. En esta versión la lectura automática está disponible para fotografías.';
-  $('buyParsedReview').innerHTML='<strong>PDF adjuntado</strong><p class="buy-note">Para extraer los datos automáticamente, adjunta una fotografía de la boleta.</p>';
- }
+ $('buyOcrStatus').textContent='Leyendo el documento automáticamente…';
+ $('buyParsedReview').innerHTML='<strong>Procesando documento…</strong><p class="buy-note">Extrayendo texto y organizando los productos en una tabla.</p>';
+ $('buyRunOcr').click();
 });
 $('buyScan')?.addEventListener('click',()=>{
  const input=$('buyFile');input.setAttribute('accept','image/*');input.setAttribute('capture','environment');input.click();
@@ -1315,8 +1311,62 @@ async function runBuyReceiptAI(){
  $('buyOcrStatus').textContent='Leyendo la boleta y organizando los datos en una tabla…';
  box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">Se analizará la distribución de columnas y se contrastarán dos modos de lectura.</p>';
  try{
-  if(!file.type.startsWith('image/'))throw new Error('Adjunta la boleta como fotografía JPG, PNG o WEBP.');
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa JPG, PNG o WEBP.');
+  let rows=[], fullText='';
+  if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
+   if(!window.pdfjsLib?.getDocument)throw new Error('No se pudo cargar el lector PDF. Recarga la página.');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+   if(!pdf.numPages)throw new Error('El PDF no contiene páginas.');
+   if(pdf.numPages>12)throw new Error('El PDF tiene más de 12 páginas. Divide el documento y vuelve a cargarlo.');
+   const pageTexts=[];
+   for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+    $('buyOcrStatus').textContent='Analizando página '+pageNo+' de '+pdf.numPages+'…';
+    const page=await pdf.getPage(pageNo),content=await page.getTextContent();
+    const items=(content.items||[]).filter(x=>x.str&&x.str.trim()).map(x=>({text:x.str,x:x.transform?.[4]||0,y:x.transform?.[5]||0}));
+    if(items.length){
+     const groups=[];
+     for(const item of items){let g=groups.find(z=>Math.abs(z.y-item.y)<3);if(!g){g={y:item.y,items:[]};groups.push(g)}g.items.push(item)}
+     pageTexts.push(groups.sort((a,b)=>b.y-a.y).map(g=>g.items.sort((a,b)=>a.x-b.x).map(x=>x.text).join(' ')).join('\n'));
+    }else pageTexts.push('');
+   }
+   fullText=pageTexts.join('\n');rows=parseBuyReceiptPdfText(fullText);
+   if(!rows.length){
+    rows=[];
+    for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+     $('buyOcrStatus').textContent='PDF escaneado: OCR página '+pageNo+' de '+pdf.numPages+'…';
+     const page=await pdf.getPage(pageNo),viewport=page.getViewport({scale:1.8}),canvas=document.createElement('canvas');
+     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+     await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+     const result=await Tesseract.recognize(canvas,'spa',{logger:m=>{if(m.status==='recognizing text')$('buyOcrStatus').textContent='OCR página '+pageNo+'/'+pdf.numPages+' · '+Math.round((m.progress||0)*100)+'%'}},{text:true,blocks:true,tsv:true});
+     fullText+='\n'+String(result?.data?.text||'');rows.push(...parseBuyReceiptWords(flattenBuyOcrWords(result?.data||{})));
+    }
+   }
+  }else{
+   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa JPG, PNG, WEBP o PDF.');
+   if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
+   if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
+   window.__buyReceiptImageUrl=URL.createObjectURL(file);
+   const canvas=await prepareBuyReceiptImage(file,3);
+   const read=async mode=>await Tesseract.recognize(canvas,'spa',{logger:m=>{
+    if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo boleta (modo '+mode+')… '+Math.round(m.progress*100)+'%';
+   },tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'},{text:true,blocks:true,tsv:true});
+   const first=await read(6),rowsFirst=parseBuyReceiptWords(flattenBuyOcrWords(first?.data||{}));
+   const second=await read(11),rowsSecond=parseBuyReceiptWords(flattenBuyOcrWords(second?.data||{}));
+   const score=r=>r.length*100+r.reduce((n,x)=>n+(x.ocrConfidence||0),0)/Math.max(1,r.length);
+   const useSecond=score(rowsSecond)>score(rowsFirst);rows=useSecond?rowsSecond:rowsFirst;
+   fullText=String((useSecond?second:first)?.data?.text||'');
+  }
+  if(!fullText.trim())throw new Error('No se pudo extraer texto del documento. Verifica la calidad o vuelve a escanearlo.');
+  $('buyOcrText').value=fullText;
+  const totalMatch=fullText.match(/\btotal\b[\s\S]{0,60}?(?:PEN\s*|S\/\.?\s*)(\d+(?:[.,]\d{1,2})?)/i);
+  if(totalMatch){const n=Number(totalMatch[1].replace(',','.'));if(Number.isFinite(n))$('buyDocumentTotal').value=n.toFixed(2)}
+  const catalogResult=await db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000);
+  if(catalogResult.error)throw catalogResult.error;
+  window.__buyCatalog=catalogResult.data||[];
+  if(!rows.length)rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,reviewReason:'No se pudieron separar con seguridad las columnas. Corrige solo esta fila.',rawText:'Lectura pendiente de validar',rawLines:[],productId:null}];
+  renderBuyReceiptReview(rows,window.__buyCatalog);
+  const recognized=rows.filter(x=>x.description&&Number(x.quantity)>0&&Number.isFinite(Number(x.total))).length;
+  $('buyOcrStatus').textContent=recognized?'Lectura organizada: '+recognized+' fila(s). Verifica cada dato contra el documento.':'Se extrajo texto, pero las filas necesitan corrección antes de guardar.';
   if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
   if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
   window.__buyReceiptImageUrl=URL.createObjectURL(file);
@@ -1359,7 +1409,25 @@ async function runBuyReceiptAI(){
 $('buyRunOcr')?.addEventListener('click',runBuyReceiptAI);
 
 function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-function parseBuyReceiptLines(raw){return []}
+function parseBuyReceiptLines(raw){return parseBuyReceiptPdfText(raw)}
+function parseBuyReceiptPdfText(raw){
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),out=[];
+ for(const line of lines){
+  if(/\b(subtotal|total a pagar|igv|op gravada|vuelto|efectivo|descuento)\b/i.test(line))continue;
+  const matches=[...line.matchAll(/(?:S\/?\s*)?(\d{1,6}(?:[.,]\d{1,3})?)/g)];
+  if(matches.length<2)continue;
+  const last=matches[matches.length-1],before=matches[matches.length-2];
+  const total=Number(last[1].replace(',','.')),unit=Number(before[1].replace(',','.'));
+  if(!Number.isFinite(total)||total<0)continue;
+  const prefix=line.slice(0,before.index).trim(),qmatch=prefix.match(/(?:^|\s)(\d{1,4})(?:\s|$)/);
+  if(!qmatch)continue;
+  const quantity=Number(qmatch[1]),description=prefix.replace(qmatch[0],' ').replace(/\s+/g,' ').trim();
+  if(!description||quantity<=0)continue;
+  const plausibleUnit=Number.isFinite(unit)&&unit>0&&Math.abs(unit*quantity-total)<Math.max(.03,total*.03);
+  out.push({description,quantity,total,unitCost:plausibleUnit?unit:total/quantity,quantityNeedsReview:false,amountNeedsReview:false,reviewReason:null,rawText:line,rawLines:[line],productId:null});
+ }
+ return out;
+}
 
 function renderBuyReceiptReview(rows,catalog){
  const box=$('buyParsedReview');if(!box)return;
@@ -1434,6 +1502,15 @@ async function saveBuyReceiptPending(){
  try{
   const {data:receipt,error:receiptError}=await db.from('purchase_receipts').insert(header).select('id').single();
   if(receiptError)throw receiptError;
+  const sourceFile=$('buyFile')?.files?.[0];
+  if(sourceFile){
+   const ext=sourceFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+   const storagePath=user.id+'/'+receipt.id+'.'+ext;
+   const {error:uploadError}=await db.storage.from('purchase-receipts').upload(storagePath,sourceFile,{contentType:sourceFile.type||'application/octet-stream',upsert:false});
+   if(uploadError){await db.from('purchase_receipts').delete().eq('id',receipt.id);throw new Error('No se pudo guardar el documento original privado: '+uploadError.message)}
+   const {error:pathError}=await db.from('purchase_receipts').update({document_storage_path:storagePath}).eq('id',receipt.id);
+   if(pathError){await db.storage.from('purchase-receipts').remove([storagePath]);await db.from('purchase_receipts').delete().eq('id',receipt.id);throw pathError}
+  }
   const items=rows.map((x,i)=>({
    receipt_id:receipt.id,line_number:i+1,raw_description:x.description.trim(),
    quantity:Number(x.quantity),line_total:Number(x.total),
