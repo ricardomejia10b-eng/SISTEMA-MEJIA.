@@ -1172,34 +1172,84 @@ async function buyFileToDataUrl(file){
   reader.readAsDataURL(file);
  });
 }
+async function prepareBuyReceiptRows(file,onProgress){
+ const source=await new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo abrir la fotografía.'))};
+  img.src=url;
+ });
+ const w=source.naturalWidth,h=source.naturalHeight;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ canvas.width=w;canvas.height=h;ctx.drawImage(source,0,0);
+ const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+ // Analiza líneas horizontales impresas para separar las filas de la tabla.
+ const x0=Math.floor(w*.045),x1=Math.floor(w*.955),y0=Math.floor(h*.34),y1=Math.floor(h*.82);
+ const rowScores=[];
+ for(let y=y0;y<y1;y++){
+  let dark=0;
+  for(let x=x0;x<x1;x++){const k=(y*w+x)*4;const lum=.299*d[k]+.587*d[k+1]+.114*d[k+2];if(lum<105)dark++}
+  rowScores.push({y,score:dark});
+ }
+ const threshold=(x1-x0)*.39,peaks=rowScores.filter(p=>p.score>threshold).map(p=>p.y);
+ const rules=[];
+ for(const y of peaks){if(!rules.length||y-rules[rules.length-1].end>3)rules.push({start:y,end:y});else rules[rules.length-1].end=y}
+ const centers=rules.filter(r=>r.end-r.start<12).map(r=>Math.round((r.start+r.end)/2));
+ const boundaries=centers.filter((y,i)=>i===0||y-centers[i-1]>20);
+ const segments=[];
+ if(boundaries.length>=4){
+  for(let i=0;i<boundaries.length-1;i++){
+   const top=boundaries[i]+3,bottom=boundaries[i+1]-3;
+   if(bottom-top>Math.max(18,h*.018))segments.push({top,bottom});
+  }
+ }
+ // Si no se detectan suficientes separadores, usa la imagen completa como lectura alternativa.
+ if(segments.length<3)segments.push({top:Math.floor(h*.37),bottom:Math.floor(h*.83),whole:true});
+ const outputs=[];
+ for(let i=0;i<segments.length;i++){
+  const seg=segments[i],crop=document.createElement('canvas');
+  crop.width=Math.round(w*.91*3);crop.height=Math.round((seg.bottom-seg.top)*3);
+  const c=crop.getContext('2d');
+  c.filter='grayscale(1) contrast(1.35) brightness(1.06)';
+  c.drawImage(source,Math.floor(w*.045),seg.top,Math.floor(w*.91),seg.bottom-seg.top,0,0,crop.width,crop.height);
+  const result=await Tesseract.recognize(crop,'spa',{
+   tessedit_pageseg_mode:seg.whole?'6':'6',
+   preserve_interword_spaces:'1'
+  });
+  const text=String(result?.data?.text||'').trim();
+  if(text)outputs.push('FILA '+(i+1)+'\\n'+text);
+  onProgress?.(Math.round((i+1)/segments.length*100));
+ }
+ return {text:outputs.join('\\n\\n'),imageUrl:URL.createObjectURL(file),segments:segments.length};
+}
 async function runBuyReceiptAI(){
  const file=$('buyFile')?.files?.[0];if(!file||!file.type.startsWith('image/'))return;
  const btn=$('buyRunOcr');btn.disabled=true;
- $('buyOcrStatus').textContent='Leyendo la boleta localmente en este dispositivo…';
- $('buyParsedReview').innerHTML='<strong>Procesando fotografía…</strong><p class="buy-note">La imagen se está leyendo en el navegador. No se enviará a una API de pago.</p>';
+ $('buyOcrStatus').textContent='Preparando y separando las filas de la boleta…';
+ $('buyParsedReview').innerHTML='<strong>Procesando fotografía por filas…</strong><p class="buy-note">Se ampliará cada fila y se leerá por separado en este dispositivo. No se enviará a una API de pago.</p>';
  try{
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa una foto JPG, PNG o WEBP.');
   if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el motor local de lectura. Recarga la página e inténtalo nuevamente.');
-  window.__buyReceiptImageUrl=URL.createObjectURL(file);
-  const result=await Tesseract.recognize(file,'spa',{logger:m=>{
-   if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Leyendo boleta… '+Math.round(m.progress*100)+'%';
-  }});
-  const raw=String(result?.data?.text||'');
-  if(!raw.trim())throw new Error('No se pudo reconocer texto. Toma otra foto, de frente y con buena iluminación.');
+  const processed=await prepareBuyReceiptRows(file,p=>$('buyOcrStatus').textContent='Procesando filas de la boleta… '+p+'%');
+  const raw=processed.text;
+  if(!raw.trim())throw new Error('No se pudieron reconocer las filas. Toma otra foto, de frente y con buena iluminación.');
+  window.__buyReceiptImageUrl=processed.imageUrl;
   $('buyOcrText').value=raw;
-  const header=raw.match(/(?:N[°º.]?\s*(?:de\s*)?(?:venta|documento)|venta\s*n[°º.]?)\s*[:#-]?\s*([A-Z0-9-]+)/i);
+  const headerResult=await Tesseract.recognize(file,'spa',{tessedit_pageseg_mode:'6'});
+  const headerText=String(headerResult?.data?.text||'');
+  const header=headerText.match(/(?:N[°º.]?\s*(?:de\s*)?(?:venta|documento)|venta\s*n[°º.]?)\s*[:#-]?\s*([A-Z0-9-]+)/i);
   if(header)$('buyDocumentNumber').value=header[1];
   const catalogResult=await db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000);
   if(catalogResult.error)throw catalogResult.error;
   window.__buyCatalog=catalogResult.data||[];
   const rows=parseBuyReceiptLines(raw);
   if(!rows.length){
-   $('buyParsedReview').innerHTML='<strong>Texto leído, pero no se identificaron líneas con importes inequívocos.</strong><p class="buy-note">No se inventaron cantidades ni precios. Revisa el texto OCR y corrige o completa las líneas antes de guardar.</p><pre style="white-space:pre-wrap;max-height:260px;overflow:auto">'+esc(raw)+'</pre>';
-   $('buyOcrStatus').textContent='Lectura local terminada. Requiere revisión manual.';
+   $('buyParsedReview').innerHTML='<strong>Se separaron las filas, pero no se reconocieron líneas completas.</strong><p class="buy-note">No se inventaron cantidades ni importes. Revisa cada fila contra la foto original.</p><pre style="white-space:pre-wrap;max-height:260px;overflow:auto">'+esc(raw)+'</pre>';
+   $('buyOcrStatus').textContent='Lectura por filas terminada. Requiere revisión manual.';
    return;
   }
   renderBuyReceiptReview(rows,catalogResult.data||[]);
-  $('buyOcrStatus').textContent='Lectura local terminada: '+rows.length+' líneas candidatas. Verifica cada dato con la fotografía.';
+  $('buyOcrStatus').textContent='Lectura por filas terminada: '+rows.length+' líneas candidatas. Confirma cada cantidad e importe con la foto.';
  }catch(err){
   $('buyOcrStatus').textContent='No se pudo completar la lectura local: '+(err?.message||err);
   $('buyParsedReview').innerHTML='<strong>No se pudo leer la boleta</strong><p class="buy-note">'+esc(err?.message||err)+'</p>';
