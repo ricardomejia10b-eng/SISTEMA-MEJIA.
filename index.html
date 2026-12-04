@@ -683,7 +683,37 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
 
 <section id="compras" class="tab panel hidden">
  <div class="buy-hero"><div class="buy-hero-icon">🚚</div><div><h2 style="margin:0">Compras y Proveedores</h2><p class="muted" style="margin:5px 0 0">Gestiona tus boletas, compara costos y organiza tus pedidos</p></div></div>
- <div class="buy-tabs" role="tablist" aria-label="Módulos de compras">
+ <style>
+ #buyWorkflow{margin:14px 0 20px}.buy-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+ .buy-step{border:1px solid var(--border,#d1d5db);border-radius:12px;padding:12px;background:var(--card,#fff)}
+ .buy-step strong{display:block;margin-bottom:5px}.buy-step small{color:var(--muted,#64748b)}
+ .buy-step.active{border:2px solid #16a34a}.buy-step.done{border-color:#16a34a}
+ .buy-work-card{border:1px solid var(--border,#d1d5db);border-radius:12px;padding:14px;margin:12px 0;background:var(--card,#fff)}
+ .buy-work-row{display:grid;grid-template-columns:minmax(160px,2fr) repeat(3,minmax(95px,1fr)) minmax(110px,1fr);gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--border,#ddd)}
+ .buy-work-row input,.buy-work-row select{width:100%;min-width:0}.buy-work-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ .buy-notice-list{display:grid;gap:8px}.buy-notice-item{padding:10px;border-radius:9px;background:var(--surface,#f3f4f6)}
+ @media(max-width:760px){.buy-steps{grid-template-columns:1fr}.buy-work-row{grid-template-columns:1fr 1fr}.buy-work-row .wide{grid-column:1/-1}}
+ </style>
+ <section id="buyWorkflow" class="buy-card">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+   <div><h3 style="margin:0">Proceso de recepción de mercadería</h3><p class="buy-note" style="margin:5px 0">Tres etapas obligatorias. Una boleta pendiente no cambia el stock ni los precios de venta.</p></div>
+   <button type="button" class="secondary" id="buyRefreshWorkflow">Actualizar proceso</button>
+  </div>
+  <div class="buy-steps">
+   <div class="buy-step active" id="buyStepCard1"><strong>1. Registrar boleta</strong><small>Proveedor, documento y datos generales</small></div>
+   <div class="buy-step" id="buyStepCard2"><strong>2. Revisar productos y costos</strong><small>Vincular catálogo, presentación y comparar costos</small></div>
+   <div class="buy-step" id="buyStepCard3"><strong>3. Aprobar e ingresar</strong><small>Solo administrador: aplicar stock y costo de compra</small></div>
+  </div>
+  <div class="buy-work-card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Boletas pendientes y recientes</strong><span id="buyWorkflowCount" class="buy-note">Cargando…</span></div>
+   <div id="buyWorkflowReceipts" class="buy-note" style="margin-top:10px">Cargando boletas…</div>
+  </div>
+  <div class="buy-work-card">
+   <strong>Notificaciones de compras</strong>
+   <div id="buyWorkflowNotifications" class="buy-notice-list buy-note" style="margin-top:10px">Cargando notificaciones…</div>
+  </div>
+ </section>
+ <div class="buy-tabs hidden" role="tablist" aria-label="Módulos de compras">
   <button type="button" class="active" data-buy-pane="receipts">▤ Boletas de compra</button>
   <button type="button" data-buy-pane="prices">▥ Comparación de precios</button>
   <button type="button" data-buy-pane="orders">🚚 Solicitudes a proveedores</button>
@@ -1250,6 +1280,7 @@ async function saveBuyReceiptPending(){
   $('buyOcrText').value='';$('buyDocumentNumber').value='';$('buyDocumentTotal').value='';
   $('buyParsedReview').innerHTML='<strong>Boleta registrada para revisión</strong><p class="buy-note">Puedes continuar con otra boleta.</p>';
   window.__buyReceiptRows=[];
+  await loadBuyWorkflow();
  }catch(err){notice('globalMsg','No se pudo guardar la boleta: '+(err?.message||err),'notice danger')}
  finally{btn.disabled=false;btn.textContent='Guardar boleta pendiente'}
 }
@@ -1292,4 +1323,100 @@ $('buySupplierForm')?.addEventListener('submit',async e=>{
  $('buySupplierForm').reset();notice('globalMsg','Proveedor registrado correctamente.','notice success');await loadBuySuppliers();if(btn)btn.disabled=false;
 });
 
+
+async function loadBuyWorkflow(){
+ const host=$('buyWorkflowReceipts'), notices=$('buyWorkflowNotifications');
+ if(!host)return;
+ host.textContent='Cargando boletas…';
+ const {data:receipts,error}=await db.from('purchase_receipts').select('id,supplier_id,document_number,document_date,total,processing_status,confirmed_step,created_by,created_at,approved_at').order('created_at',{ascending:false}).limit(40);
+ if(error){host.textContent='No se pudieron cargar las boletas: '+error.message;return}
+ const rows=receipts||[]; $('buyWorkflowCount').textContent=rows.length+' registros';
+ if(!rows.length){host.innerHTML='<p class="buy-note">Todavía no hay boletas registradas.</p>'}
+ const supplierIds=[...new Set(rows.map(r=>r.supplier_id).filter(Boolean))];
+ const {data:suppliers}=supplierIds.length?await db.from('suppliers').select('id,name').in('id',supplierIds):{data:[]};
+ const supplierMap=Object.fromEntries((suppliers||[]).map(x=>[x.id,x.name]));
+ host.innerHTML=rows.map(r=>{
+  const status=r.processing_status==='approved'?'Ingresada al inventario':r.processing_status==='cancelled'?'Cancelada':'Pendiente de revisión';
+  const step=Math.min(Number(r.confirmed_step||0),2);
+  return '<article class="buy-work-card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>'+esc(supplierMap[r.supplier_id]||'Proveedor')+' · '+esc(r.document_number||'Sin número')+'</strong><div class="buy-note">'+esc(r.document_date||'Sin fecha')+' · '+money(r.total)+'</div></div><div><span class="buy-note">'+status+'</span><div class="buy-note">Etapa '+(r.processing_status==='approved'?'3 completada':(step+1))+' de 3</div></div></div>'+
+  (r.processing_status==='needs_review'?'<div class="buy-work-actions"><button type="button" class="secondary" data-buy-open="'+r.id+'">Revisar esta boleta</button></div>':'')+
+  '</article>';
+ }).join('');
+ host.querySelectorAll('[data-buy-open]').forEach(b=>b.addEventListener('click',()=>openBuyReceiptWorkflow(b.dataset.buyOpen)));
+ if(notices){
+  const {data:ns,error:ne}=await db.from('purchase_notifications').select('id,kind,title,body,created_at,read_at').order('created_at',{ascending:false}).limit(15);
+  if(ne){notices.textContent='No se pudieron cargar las notificaciones: '+ne.message}
+  else notices.innerHTML=(ns||[]).length?(ns||[]).map(n=>'<div class="buy-notice-item"><strong>'+esc(n.title)+'</strong><div>'+esc(n.body)+'</div><small>'+esc(new Date(n.created_at).toLocaleString('es-PE'))+'</small></div>').join(''):'No tienes notificaciones nuevas.';
+ }
+}
+async function openBuyReceiptWorkflow(receiptId){
+ const host=$('buyWorkflowReceipts'); if(!host)return;
+ const {data:r,error}=await db.from('purchase_receipts').select('*').eq('id',receiptId).single();
+ if(error){notice('globalMsg','No se pudo abrir la boleta: '+error.message,'notice danger');return}
+ const {data:items,error:ie}=await db.from('purchase_receipt_items').select('*').eq('receipt_id',receiptId).order('line_number');
+ if(ie){notice('globalMsg','No se pudieron cargar los productos: '+ie.message,'notice danger');return}
+ const {data:catalog}=await db.from('products').select('id,name,stock,purchase_cost,retail_price,wholesale_price,price,base_unit').order('name').limit(2000);
+ const {data:units}=await db.from('product_units').select('id,product_id,unit_name,factor_to_base,is_base').eq('is_active',true);
+ const pmap=Object.fromEntries((catalog||[]).map(p=>[p.id,p]));
+ const umap={};(units||[]).forEach(u=>(umap[u.product_id]??=[]).push(u));
+ const canEdit=r.processing_status==='needs_review'&&Number(r.confirmed_step)<2;
+ const canAdmin=role==='admin';
+ let html='<div class="buy-work-card" id="buyReceiptDetail"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h4 style="margin:0">Boleta '+esc(r.document_number||'sin número')+'</h4><p class="buy-note">Etapa '+(Number(r.confirmed_step||0)+1)+' de 3 · '+money(r.total)+'</p></div><button type="button" class="secondary" id="buyCloseDetail">Cerrar detalle</button></div>';
+ html+='<div class="buy-steps"><div class="buy-step '+(r.confirmed_step>=1?'done':'active')+'"><strong>1. Datos generales</strong><small>'+(r.confirmed_step>=1?'Confirmado':'Pendiente')+'</small></div><div class="buy-step '+(r.confirmed_step>=2?'done':(r.confirmed_step===1?'active':''))+'"><strong>2. Productos y costos</strong><small>'+(r.confirmed_step>=2?'Confirmado':'Pendiente')+'</small></div><div class="buy-step '+(r.processing_status==='approved'?'done':(r.confirmed_step>=2?'active':''))+'"><strong>3. Inventario</strong><small>'+(r.processing_status==='approved'?'Ingresado':(canAdmin?'Pendiente de aprobación':'A la espera del administrador'))+'</small></div></div>';
+ if(Number(r.confirmed_step)<1){
+  html+='<p>Confirma que proveedor, fecha, número e importe total de la boleta son correctos.</p><button type="button" id="buyConfirmStep1">Confirmar paso 1</button>';
+ } else {
+  html+='<p class="buy-note">Datos generales confirmados. Revisa cada producto y el costo anterior frente al nuevo.</p>';
+  html+='<div class="tablewrap"><table><thead><tr><th>Producto de boleta</th><th>Vincular catálogo</th><th>Cantidad</th><th>Presentación</th><th>Costo unitario</th><th>Costo anterior</th><th>Revisión</th></tr></thead><tbody>';
+  html+=(items||[]).map(it=>{
+   const p=pmap[it.matched_product_id],opts='<option value="">Seleccionar producto</option>'+(catalog||[]).map(x=>'<option value="'+x.id+'" '+(x.id===it.matched_product_id?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+   const uopts='<option value="">Unidad base</option>'+(umap[it.matched_product_id]||[]).map(u=>'<option value="'+u.id+'" '+(u.id===it.unit_id?'selected':'')+'>'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>').join('');
+   return '<tr data-buy-review-row="'+it.id+'"><td>'+esc(it.raw_description)+'</td><td><select data-field="product">'+opts+'</select></td><td><input data-field="quantity" type="number" min="0.001" step="0.001" value="'+it.quantity+'"></td><td><select data-field="unit">'+uopts+'</select></td><td><input data-field="cost" type="number" min="0" step="0.0001" value="'+Number(it.unit_cost).toFixed(4)+'"></td><td>'+money(p?.purchase_cost||0)+'</td><td>'+(it.match_status==='matched'?'Vinculado':'Pendiente')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+  html+='<div class="buy-work-actions"><button type="button" id="buySaveItemReviews" class="secondary">Guardar revisión de productos</button><button type="button" id="buyConfirmStep2">Confirmar paso 2</button></div>';
+  html+='<p class="buy-note">Si el costo nuevo justifica cambiar el precio de venta, puedes enviar una solicitud. El precio actual no cambia hasta que el administrador la apruebe.</p>';
+  html+='<div class="tablewrap"><table><thead><tr><th>Producto</th><th>Precio minorista actual</th><th>Propuesto</th><th>Mayorista actual</th><th>Propuesto</th><th>Motivo</th><th>Acción</th></tr></thead><tbody>';
+  html+=(items||[]).filter(it=>pmap[it.matched_product_id]).map(it=>{const p=pmap[it.matched_product_id];return '<tr data-buy-price-row="'+it.id+'"><td>'+esc(p.name)+'</td><td>'+money(p.retail_price)+'</td><td><input data-field="retail" type="number" min="0" step="0.01" placeholder="Sin cambio"></td><td>'+money(p.wholesale_price)+'</td><td><input data-field="wholesale" type="number" min="0" step="0.01" placeholder="Sin cambio"></td><td><input data-field="reason" placeholder="Motivo"></td><td><button type="button" class="secondary" data-buy-price-request="'+it.id+'" data-product="'+p.id+'">Solicitar</button></td></tr>'}).join('');
+  html+='</tbody></table></div>';
+  if(canAdmin)html+='<div class="buy-work-actions"><button type="button" id="buyFinalizeReceipt">3. Aprobar e ingresar mercadería</button></div>';
+  else html+='<p class="buy-note">El paso 3 será ejecutado por el administrador. Puedes guardar la revisión y dejar la boleta lista para aprobación.</p>';
+ }
+ html+='</div>';
+ host.insertAdjacentHTML('afterbegin',html);
+ $('buyCloseDetail').onclick=()=>document.getElementById('buyReceiptDetail')?.remove();
+ $('buyConfirmStep1')?.addEventListener('click',async()=>{
+  const {error}=await db.rpc('confirm_purchase_receipt_step',{p_receipt_id:receiptId,p_step:1});
+  if(error){notice('globalMsg',error.message,'notice danger');return}
+  await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId);
+ });
+ $('buySaveItemReviews')?.addEventListener('click',async()=>{
+  for(const tr of host.querySelectorAll('[data-buy-review-row]')){
+   const id=tr.dataset.buyReviewRow,product=tr.querySelector('[data-field="product"]').value||null;
+   const qty=Number(tr.querySelector('[data-field="quantity"]').value),cost=Number(tr.querySelector('[data-field="cost"]').value),unit=tr.querySelector('[data-field="unit"]').value||null;
+   const {error}=await db.rpc('update_purchase_receipt_item_review',{p_item_id:id,p_product_id:product,p_unit_id:unit,p_quantity:qty,p_unit_cost:cost});
+   if(error){notice('globalMsg',error.message,'notice danger');return}
+  }
+  notice('globalMsg','Revisión de productos guardada.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId);
+ });
+ $('buyConfirmStep2')?.addEventListener('click',async()=>{
+  const {error}=await db.rpc('confirm_purchase_receipt_step',{p_receipt_id:receiptId,p_step:2});
+  if(error){notice('globalMsg',error.message,'notice danger');return}
+  notice('globalMsg','Paso 2 confirmado. La boleta está lista para aprobación del administrador.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId);
+ });
+ host.querySelectorAll('[data-buy-price-request]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const tr=btn.closest('tr'),retail=tr.querySelector('[data-field="retail"]').value,wholesale=tr.querySelector('[data-field="wholesale"]').value,reason=tr.querySelector('[data-field="reason"]').value;
+  const {error}=await db.rpc('create_purchase_price_request',{p_product_id:btn.dataset.product,p_proposed_retail_price:retail===''?null:Number(retail),p_proposed_wholesale_price:wholesale===''?null:Number(wholesale),p_reason:reason,p_receipt_id:receiptId,p_receipt_item_id:btn.dataset.buyPriceRequest});
+  if(error){notice('globalMsg',error.message,'notice danger');return}
+  notice('globalMsg','Solicitud enviada al administrador.','notice success');await loadBuyWorkflow();
+ }));
+ $('buyFinalizeReceipt')?.addEventListener('click',async()=>{
+  if(!confirm('¿Confirmas el ingreso de esta mercadería al inventario? Esta acción solo puede ejecutarse una vez.'))return;
+  const {error}=await db.rpc('finalize_purchase_receipt',{p_receipt_id:receiptId});
+  if(error){notice('globalMsg',error.message,'notice danger');return}
+  notice('globalMsg','Mercadería ingresada correctamente al inventario.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId);
+ });
+}
+$('buyRefreshWorkflow')?.addEventListener('click',loadBuyWorkflow);
+
+loadBuyWorkflow();
 </script></body></html>
