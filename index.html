@@ -1270,7 +1270,7 @@ function parseBuyReceiptWords(words){
   let qtyIndex=-1,quantity=null;
   for(let i=0;i<lastMoney;i++){if(qtyToken(tokens[i])){const n=toNumber(tokens[i]);if(n>0){qtyIndex=i;quantity=n;break}}}
   if(qtyIndex<0)continue;
-  const description=tokens.slice(qtyIndex+1,lastMoney).filter((t,i)=>!amountToken(t)).join(' ').replace(/\s+/g,' ').trim();
+  const description=tokens.slice(qtyIndex+1,lastMoney).filter(t=>!amountToken(t)&&!/^S\/?\.?$|^PEN$/i.test(String(t).replace(/\s/g,''))).join(' ').replace(/\s+/g,' ').trim();
   if(!description||ignored.test(description))continue;
   rows.push({description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,
    amountNeedsReview:false,reviewReason:null,rawText:line,rawLines:[line],productId:null});
