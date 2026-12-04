@@ -1359,7 +1359,8 @@ function renderBuyReceiptReview(rows,catalog){
  const refreshRow=i=>{
   const row=window.__buyReceiptRows?.[i];if(!row)return;
   row.quantityNeedsReview=!(Number(row.quantity)>0);
-  row.unitCost=Number(row.quantity)>0&&row.total!==null&&row.total!==undefined?Number(row.total)/Number(row.quantity):null;
+  row.amountNeedsReview=row.total===null||row.total===undefined||!Number.isFinite(Number(row.total))||Number(row.total)<0;
+  row.unitCost=Number(row.quantity)>0&&!row.amountNeedsReview?Number(row.total)/Number(row.quantity):null;
   const unit=box.querySelector('[data-buy-unit="'+i+'"]');if(unit)unit.textContent=row.unitCost===null?'Por confirmar':row.unitCost.toFixed(4);
   const review=box.querySelector('[data-buy-review="'+i+'"]');if(review)review.textContent=row.quantityNeedsReview?'Cantidad por confirmar':'Verificar con foto';
  };
