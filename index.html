@@ -1173,43 +1173,64 @@ $('buyRunOcr')?.addEventListener('click',async()=>{
 
 function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function parseBuyReceiptLines(raw){
- const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const rows=[];
- const moneyRe=/(?:PEN\.?|S\/)\s*([0-9A-Z][0-9A-Z.,]*)/i;
- const cleanDescription=v=>String(v||'').replace(/^[^A-Za-zÁÉÍÓÚÑ]+/,'').replace(/^(?:[a-z]\s+){1,3}(?=[A-ZÁÉÍÓÚÑ])/i,'').replace(/\s+/g,' ').trim();
- const parseMoney=v=>{
-  let rawValue=String(v||'').toUpperCase().replace(/\s/g,'');
-  const uncertain=/[A-Z]/.test(rawValue);
-  rawValue=rawValue.replace(/S/g,'5').replace(/A/g,'3').replace(/O/g,'0').replace(/I/g,'1').replace(/B/g,'8');
-  const normalized=rawValue.includes(',')&&!rawValue.includes('.')?rawValue.replace(',','.'):rawValue.replace(/,/g,'');
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const rows=[];let pending=[];
+ const isNoiseLine=v=>/(^|\b)(total|subtotal|igv|fecha|vendedor|cliente|estado de pago|m pago|forma de pago|efectivo|yape|gracias|venta no|ruc|direccion|celular|telefono)(\b|$)/i.test(v);
+ const moneyRe=/(?:PEN\s*|S\/\.?\s*)([0-9OQDISBZA][0-9OQDISBZA.,]*)/i;
+ const parseAmount=v=>{
+  const rawValue=String(v||'').toUpperCase().replace(/\s/g,'');
+  const uncertain=/[OQDISBZAI]/.test(rawValue);
+  let normalized=rawValue.replace(/[OQ]/g,'0').replace(/[DI]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2').replace(/A/g,'4');
+  if(normalized.includes(',')&&!normalized.includes('.'))normalized=normalized.replace(',','.');
+  else normalized=normalized.replace(/,/g,'');
   const amount=Number(normalized);
-  return {amount,uncertain};
+  return {amount,uncertain,raw:rawValue};
  };
- for(const rawLine of lines){
-  const money=rawLine.match(moneyRe);
-  if(!money) {
-   if(rows.length && /^[A-Za-zÁÉÍÓÚÑ]/.test(rawLine) && !/(total|fecha|vendedor|cliente|pago|estado|gracias|venta no)/i.test(rawLine)) rows[rows.length-1].description=cleanDescription(rows[rows.length-1].description+' '+rawLine);
+ const cleanPrefix=v=>{
+  let tokens=String(v||'').replace(/^[^A-Za-zÁÉÍÓÚÑ0-9]+/,'').split(/\s+/).filter(Boolean);
+  while(tokens.length && /^[A-Za-zÁÉÍÓÚÑ]$/.test(tokens[0]))tokens.shift();
+  return tokens.join(' ').trim();
+ };
+ const addCandidate=(candidate,sourceLine)=>{
+  const match=candidate.match(moneyRe);if(!match)return false;
+  const before=candidate.slice(0,match.index).trim();
+  const prefix=cleanPrefix(before);
+  const qtyMatch=prefix.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
+  const description=(qtyMatch?qtyMatch[2]:prefix).replace(/^[^A-Za-zÁÉÍÓÚÑ0-9]+/,'').replace(/\s+/g,' ').trim();
+  if(!description||isNoiseLine(description))return false;
+  const parsed=parseAmount(match[1]);
+  if(!Number.isFinite(parsed.amount)||parsed.amount<0)return false;
+  const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):1;
+  if(!(quantity>0))return false;
+  rows.push({description,quantity,total:parsed.amount,unitCost:parsed.amount/quantity,
+   quantityNeedsReview:!qtyMatch,amountNeedsReview:parsed.uncertain,
+   amountText:match[1],rawLines:[...pending,sourceLine],rawText:candidate});
+  return true;
+ };
+ for(const line of lines){
+  if(isNoiseLine(line)){pending=[];continue}
+  if(moneyRe.test(line)){
+   const candidate=[...pending,line].join(' ').trim();
+   if(!addCandidate(candidate,line)) {
+    // Ignore totals and non-product amounts instead of fabricating a product row.
+   }
+   pending=[];
    continue;
   }
-  const before=rawLine.slice(0,money.index).replace(/^[^A-Za-zÁÉÍÓÚÑ0-9]+/,'').trim();
-  const qty=before.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
-  const description=cleanDescription(qty?qty[2]:before);
-  const parsed=parseMoney(money[1]);
-  if(!description || !Number.isFinite(parsed.amount) || parsed.amount<0) continue;
-  const quantity=qty?Number(qty[1].replace(',','.')):1;
-  rows.push({
-   description,quantity,total:parsed.amount,unitCost:quantity>0?parsed.amount/quantity:0,
-   quantityNeedsReview:!qty,amountNeedsReview:parsed.uncertain,
-   amountText:money[1],rawLines:[rawLine]
-  });
+  // A product description or quantity may wrap across multiple OCR lines.
+  if(/\d|[A-Za-zÁÉÍÓÚÑ]{3,}/.test(line))pending.push(line);
  }
- return rows.map(x=>({...x,description:x.description.trim()})).filter(x=>x.description);
+ return rows;
 }
 function renderBuyReceiptReview(rows,catalog){
  const box=$('buyParsedReview');if(!box)return;
  window.__buyReceiptRows=rows.map(x=>({...x}));
  const productOptions='<option value="">Sin vincular</option><option value="__new__">Producto nuevo</option>'+(catalog||[]).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
- box.innerHTML='<strong>Revisión de productos · '+rows.length+' líneas</strong><p class="buy-note">Una sola tabla para revisar la lectura de la boleta. Corrige directamente cualquier dato dudoso.</p>'+
+ const totalRead=rows.reduce((sum,row)=>sum+Number(row.total||0),0);
+ const documentTotal=Number($('buyDocumentTotal')?.value||0);
+ const mismatch=documentTotal>0&&Math.abs(totalRead-documentTotal)>0.02;
+ box.innerHTML='<strong>Transcripción de productos · '+rows.length+' líneas</strong><p class="buy-note">Se conserva cada línea detectada. Las cantidades o importes dudosos quedan marcados y deben revisarse antes de guardar.</p>'+
+ (mismatch?'<p class="buy-note" style="color:#b45309"><strong>Atención:</strong> la suma de líneas ('+money(totalRead)+') no coincide con el total de boleta ('+money(documentTotal)+'). Verifica líneas omitidas o importes mal leídos.</p>':'')+
  '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Producto leído</th><th>Cantidad</th><th>Total (S/)</th><th>Costo unitario</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
  rows.map((x,i)=>'<tr>'+
  '<td><input data-buy-row="'+i+'" data-buy-field="description" value="'+esc(x.description)+'" aria-label="Descripción del producto" style="min-width:180px;width:100%"></td>'+
@@ -1217,7 +1238,7 @@ function renderBuyReceiptReview(rows,catalog){
  '<td><input type="number" min="0" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(Number(x.total)||0).toFixed(2)+'" aria-label="Total de línea" style="width:100px"></td>'+
  '<td>S/ <span data-buy-unit="'+i+'">'+(Number(x.unitCost)||0).toFixed(2)+'</span></td>'+
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
- '<td>'+(x.quantityNeedsReview||x.amountNeedsReview?'<span class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview?'Cantidad dudosa ':'')+(x.amountNeedsReview?'Importe dudoso':'')+'</span>':'<span class="buy-note">Revisado</span>')+'</td>'+
+ '<td>'+(x.quantityNeedsReview||x.amountNeedsReview?'<span class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview?'Cantidad no detectada con seguridad ':'')+(x.amountNeedsReview?'Importe OCR ambiguo':'')+'</span>':'<span class="buy-note">Detectado</span>')+'</td>'+
  '</tr>').join('')+'</tbody></table></div>'+
  '<div class="buy-actions" style="margin-top:12px"><button type="button" id="buySavePending">Guardar boleta pendiente</button></div>'+
  '<p class="buy-note">El registro pendiente no crea productos ni modifica existencias o precios.</p>';
