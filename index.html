@@ -1284,11 +1284,11 @@ function renderBuyReceiptReview(rows,catalog){
  '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Producto leído</th><th>Cantidad</th><th>Total (S/)</th><th>Costo unitario</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
  rows.map((x,i)=>'<tr>'+
  '<td><input data-buy-row="'+i+'" data-buy-field="description" value="'+esc(x.description)+'" aria-label="Descripción del producto" style="min-width:180px;width:100%"></td>'+
- '<td><input type="number" min="0.001" step="0.001" data-buy-row="'+i+'" data-buy-field="quantity" value="'+x.quantity+'" aria-label="Cantidad" style="width:85px"></td>'+
- '<td><input type="number" min="0" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(Number(x.total)||0).toFixed(2)+'" aria-label="Total de línea" style="width:100px"></td>'+
- '<td>S/ <span data-buy-unit="'+i+'">'+(Number(x.unitCost)||0).toFixed(2)+'</span></td>'+
+ '<td><input type="number" min="0.001" step="0.001" data-buy-row="'+i+'" data-buy-field="quantity" value="'+(x.quantity??'')+'" aria-label="Cantidad" style="width:85px"></td>'+
+ '<td><input type="number" min="0" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(x.total===null||x.total===undefined?'':Number(x.total).toFixed(2))+'" aria-label="Total de línea" style="width:100px"></td>'+
+ '<td>S/ <span data-buy-unit="'+i+'">'+(x.unitCost===null||x.unitCost===undefined?'—':Number(x.unitCost).toFixed(2))+'</span></td>'+
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
- '<td>'+(x.quantityNeedsReview||x.amountNeedsReview?'<span class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview?'Cantidad no detectada con seguridad ':'')+(x.amountNeedsReview?'Importe OCR ambiguo':'')+'</span>':'<span class="buy-note">Detectado</span>')+'</td>'+
+ '<td>'+(x.quantityNeedsReview||x.amountNeedsReview?'<span class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview?'Cantidad por confirmar ':'')+(x.amountNeedsReview?(x.reviewReason||'Importe por confirmar'):'')+'</span>':'<span class="buy-note">Detectado</span>')+'</td>'+
  '</tr>').join('')+'</tbody></table></div>'+
  '<div class="buy-actions" style="margin-top:12px"><button type="button" id="buySavePending">Guardar boleta pendiente</button></div>'+
  '<p class="buy-note">El registro pendiente no crea productos ni modifica existencias o precios.</p>';
@@ -1297,11 +1297,12 @@ function renderBuyReceiptReview(rows,catalog){
   if(field==='productId')return;
   el.addEventListener('input',()=>{
    const row=window.__buyReceiptRows?.[i];if(!row)return;
-   row[field]=field==='description'?el.value:Number(el.value);
+   row[field]=field==='description'?el.value:(el.value===''?null:Number(el.value));
    if(field==='quantity'||field==='total'){
     row.quantityNeedsReview=!(Number(row.quantity)>0);
-    row.unitCost=Number(row.quantity)>0?Number(row.total)/Number(row.quantity):0;
-    const unit=box.querySelector('[data-buy-unit="'+i+'"]');if(unit)unit.textContent=row.unitCost.toFixed(2);
+    row.amountNeedsReview=!(row.total!==null&&Number.isFinite(Number(row.total))&&Number(row.total)>=0);
+    row.unitCost=Number(row.quantity)>0&&row.total!==null?Number(row.total)/Number(row.quantity):null;
+    const unit=box.querySelector('[data-buy-unit="'+i+'"]');if(unit)unit.textContent=row.unitCost===null?'—':row.unitCost.toFixed(2);
    }
   });
  });
@@ -1317,8 +1318,8 @@ async function saveBuyReceiptPending(){
  const rows=window.__buyReceiptRows||[];
  if(!supplierId){notice('globalMsg','Selecciona un proveedor.','notice danger');return}
  if(!rows.length){notice('globalMsg','No hay productos para guardar.','notice danger');return}
- const invalid=rows.find(x=>!x.description?.trim()||!(Number(x.quantity)>0)||!Number.isFinite(Number(x.total))||Number(x.total)<0);
- if(invalid){notice('globalMsg','Revisa las descripciones, cantidades e importes antes de guardar.','notice danger');return}
+ const invalid=rows.find(x=>!x.description?.trim()||!(Number(x.quantity)>0)||x.total===null||x.total===undefined||!Number.isFinite(Number(x.total))||Number(x.total)<0||x.quantityNeedsReview||x.amountNeedsReview);
+ if(invalid){notice('globalMsg','Revisa las descripciones, cantidades e importes marcados antes de guardar. Ningún dato dudoso puede quedar sin confirmar.','notice danger');return}
  btn.disabled=true;btn.textContent='Guardando…';
  const sum=rows.reduce((a,x)=>a+Number(x.total),0);
  const enteredTotal=Number($('buyDocumentTotal')?.value);
