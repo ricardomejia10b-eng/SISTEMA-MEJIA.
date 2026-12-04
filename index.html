@@ -1164,20 +1164,62 @@ $('buyScan')?.addEventListener('click',()=>{
 $('buyUpload')?.addEventListener('click',()=>{
  const input=$('buyFile');input.removeAttribute('capture');input.setAttribute('accept','application/pdf,image/*');input.click();
 });
-$('buyRunOcr')?.addEventListener('click',async()=>{
- const file=$('buyFile').files?.[0];if(!file||!file.type.startsWith('image/'))return;
- const btn=$('buyRunOcr');btn.disabled=true;$('buyOcrStatus').textContent='Preparando motor OCR en español…';
- let worker;
+async function buyFileToDataUrl(file){
+ return await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result||''));
+  reader.onerror=()=>reject(new Error('No se pudo leer el archivo seleccionado.'));
+  reader.readAsDataURL(file);
+ });
+}
+async function runBuyReceiptAI(){
+ const file=$('buyFile')?.files?.[0];if(!file||!file.type.startsWith('image/'))return;
+ const btn=$('buyRunOcr');btn.disabled=true;
+ $('buyOcrStatus').textContent='Analizando la boleta con lectura inteligente…';
+ $('buyParsedReview').innerHTML='<strong>Analizando documento…</strong><p class="buy-note">La IA está identificando los datos generales y separando cada producto. Puede tardar unos segundos.</p>';
  try{
-  if(!window.Tesseract)throw new Error('No se pudo cargar el motor OCR. Comprueba tu conexión e inténtalo nuevamente.');
-  worker=await Tesseract.createWorker('spa',1,{logger:m=>{if(m.status)$('buyOcrStatus').textContent='Lectura: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'');},workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',langPath:'https://tessdata.projectnaptha.com/4.0.0',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js'});
-  const result=await worker.recognize(file);
-  $('buyOcrText').value=(result.data.text||'').trim();
-  $('buyOcrStatus').textContent=$('buyOcrText').value?'Lectura terminada. Ahora organiza los productos detectados.':'No se detectó texto legible. Prueba con una foto más nítida.';
-  if($('buyOcrText').value)await analyzeBuyReceiptText();
- }catch(err){$('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);}
- finally{if(worker)await worker.terminate();btn.disabled=false;}
-});
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible para lectura inteligente. Usa una foto JPG, PNG o WEBP.');
+  const dataUrl=await buyFileToDataUrl(file);
+  const imageBase64=dataUrl.split(',')[1]||'';
+  const {data,error}=await db.functions.invoke('analyze-purchase-receipt',{body:{image_base64:imageBase64,mime_type:file.type}});
+  if(error)throw new Error(error.message||'No se pudo conectar con el lector inteligente.');
+  if(data?.error)throw new Error(data.error);
+  const items=Array.isArray(data?.items)?data.items:[];
+  if(!items.length)throw new Error('No se encontraron productos con suficiente información. Prueba con una foto más nítida.');
+  if(data.document_number)$('buyDocumentNumber').value=String(data.document_number);
+  if(data.document_date&&/^\\d{4}-\\d{2}-\\d{2}$/.test(data.document_date))$('buyDocumentDate').value=data.document_date;
+  if(Number.isFinite(Number(data.document_total))) $('buyDocumentTotal').value=Number(data.document_total).toFixed(2);
+  $('buyOcrText').value='Lectura inteligente completada. Proveedor leído: '+(data.supplier_name||'No identificado')+'\\n'+(data.notes||[]).join('\\n');
+  const rows=items.map(item=>{
+   const quantity=typeof item.quantity==='number'&&item.quantity>0?item.quantity:null;
+   const total=typeof item.line_total==='number'&&item.line_total>=0?item.line_total:null;
+   const unitCost=typeof item.unit_price==='number'&&item.unit_price>=0?item.unit_price:(quantity&&total!==null?total/quantity:null);
+   return {description:String(item.description||'').trim(),quantity,total,unitCost,
+    quantityNeedsReview:quantity===null,amountNeedsReview:total===null||Boolean(item.needs_review),
+    confidence:Number(item.confidence)||0,reviewReason:item.review_reason||null,productId:null};
+  }).filter(x=>x.description);
+  if(!rows.length)throw new Error('La lectura no devolvió descripciones de productos utilizables.');
+  const {data:catalog,error:catalogError}=await db.from('products').select('id,name,code,barcode,stock,retail_price,wholesale_price,price').limit(2000);
+  if(catalogError)throw catalogError;
+  window.__buyCatalog=catalog||[];
+  window.__buyVisionHeader=data;
+  renderBuyReceiptReview(rows,catalog||[]);
+  const warnings=(data.notes||[]).filter(Boolean);
+  const lowConfidence=rows.filter(x=>x.quantityNeedsReview||x.amountNeedsReview).length;
+  $('buyOcrStatus').textContent='Lectura inteligente terminada: '+rows.length+' productos. '+lowConfidence+' requieren revisión.';
+  if(data.supplier_name){
+   const selected=$('buySupplier')?.selectedOptions?.[0]?.textContent||'';
+   if(selected&&selected!=='Seleccionar proveedor'&&normalizeBuyText(selected)!==normalizeBuyText(data.supplier_name)){
+    $('buyParsedReview').insertAdjacentHTML('afterbegin','<p class="buy-note" style="color:#b45309"><strong>Verifica el proveedor:</strong> la boleta parece indicar '+esc(data.supplier_name)+', pero seleccionaste '+esc(selected)+'.</p>');
+   }
+  }
+  if(warnings.length)$('buyParsedReview').insertAdjacentHTML('afterbegin','<div class="notice">'+warnings.map(esc).join('<br>')+'</div>');
+ }catch(err){
+  $('buyOcrStatus').textContent='No se pudo completar la lectura inteligente: '+(err?.message||err);
+  $('buyParsedReview').innerHTML='<strong>No se pudo leer la boleta</strong><p class="buy-note">'+esc(err?.message||err)+'</p><p class="buy-note">Verifica que el secreto OPENAI_API_KEY esté configurado en Supabase TEST y vuelve a intentarlo con una foto clara.</p>';
+ }finally{btn.disabled=false;}
+}
+$('buyRunOcr')?.addEventListener('click',runBuyReceiptAI);
 
 function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function parseBuyReceiptLines(raw){
