@@ -1500,17 +1500,18 @@ async function saveBuyReceiptPending(){
   created_by:user.id
  };
  try{
-  const {data:receipt,error:receiptError}=await db.from('purchase_receipts').insert(header).select('id').single();
-  if(receiptError)throw receiptError;
   const sourceFile=$('buyFile')?.files?.[0];
+  let storagePath=null;
   if(sourceFile){
    const ext=sourceFile.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
-   const storagePath=user.id+'/'+receipt.id+'.'+ext;
+   const documentId=crypto.randomUUID();
+   storagePath=user.id+'/'+documentId+'.'+ext;
    const {error:uploadError}=await db.storage.from('purchase-receipts').upload(storagePath,sourceFile,{contentType:sourceFile.type||'application/octet-stream',upsert:false});
-   if(uploadError){await db.from('purchase_receipts').delete().eq('id',receipt.id);throw new Error('No se pudo guardar el documento original privado: '+uploadError.message)}
-   const {error:pathError}=await db.from('purchase_receipts').update({document_storage_path:storagePath}).eq('id',receipt.id);
-   if(pathError){await db.storage.from('purchase-receipts').remove([storagePath]);await db.from('purchase_receipts').delete().eq('id',receipt.id);throw pathError}
+   if(uploadError)throw new Error('No se pudo guardar el documento original privado: '+uploadError.message);
+   header.document_storage_path=storagePath;
   }
+  const {data:receipt,error:receiptError}=await db.from('purchase_receipts').insert(header).select('id').single();
+  if(receiptError){if(storagePath)await db.storage.from('purchase-receipts').remove([storagePath]);throw receiptError}
   const items=rows.map((x,i)=>({
    receipt_id:receipt.id,line_number:i+1,raw_description:x.description.trim(),
    quantity:Number(x.quantity),line_total:Number(x.total),
