@@ -1240,32 +1240,41 @@ async function prepareBuyReceiptImage(file,scale=2){
  ctx.putImageData(image,0,0);
  return canvas;
 }
+function flattenBuyOcrWords(data){
+ const out=[];
+ const pushLine=line=>{
+  const words=line?.words||[];
+  for(const w of words){
+   if(!w?.text||!w?.bbox)continue;
+   out.push({text:w.text,confidence:w.confidence??w.conf??50,bbox:w.bbox});
+  }
+ };
+ if(Array.isArray(data?.words)&&data.words.length)return data.words;
+ for(const block of data?.blocks||[])for(const para of block.paragraphs||[])for(const line of para.lines||[])pushLine(line);
+ return out;
+}
 function parseBuyReceiptWords(words){
  const clean=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const valid=(words||[]).filter(w=>w&&String(w.text||'').trim()&&w.bbox)
-  .map(w=>({text:String(w.text).trim(),x:Number(w.bbox.x0),x1:Number(w.bbox.x1),y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),confidence:Number(w.confidence??50)}))
-  .filter(w=>Number.isFinite(w.x)&&Number.isFinite(w.y)&&w.confidence>=8)
+  .map(w=>({text:String(w.text).trim(),x:Number(w.bbox.x0),x1:Number(w.bbox.x1),y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),confidence:Number(w.confidence??w.conf??50)}))
+  .filter(w=>Number.isFinite(w.x)&&Number.isFinite(w.y)&&w.confidence>=0)
   .sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!valid.length)return [];
  const heights=valid.map(w=>w.h).sort((a,b)=>a-b),medianH=heights[Math.floor(heights.length/2)]||18;
- const tolerance=Math.max(7,medianH*.72),groups=[];
+ const tolerance=Math.max(7,medianH*.78),groups=[];
  for(const w of valid){
   let g=groups.find(z=>Math.abs(z.cy-w.y)<=tolerance);
   if(!g){g={cy:w.y,words:[]};groups.push(g)}
   g.words.push(w);g.cy=g.words.reduce((n,z)=>n+z.y,0)/g.words.length;
  }
  groups.sort((a,b)=>a.cy-b.cy).forEach(g=>g.words.sort((a,b)=>a.x-b.x));
- const headerWords=groups.flatMap(g=>g.words);
- const findHeader=rx=>headerWords.find(w=>rx.test(clean(w.text)));
- const qh=findHeader(/^(cant|cantidad|unid|qty)$/),uh=findHeader(/^(punit|unitario|precio|costounitario)$/),th=findHeader(/^total$/);
- const qx=qh?(qh.x+qh.x1)/2:null,ux=uh?(uh.x+uh.x1)/2:null,tx=th?(th.x+th.x1)/2:null;
  const numberAt=(ws,i)=>{
-  let t=ws[i].text.replace(/[S$]/gi,'').replace(/O/g,'0').replace(/[Il]/g,'1');
-  if(/^\d{1,6}$/.test(t)&&ws[i+1]&&/^[.,]$/.test(ws[i+1].text)&&ws[i+2]&&/^\d{1,3}$/.test(ws[i+2].text))
-   return {value:Number(t+'.'+ws[i+2].text),start:i,end:i+2,x:ws[i].x};
-  if(/^[.,]\d{1,3}$/.test(t)&&i>0&&/^\d{1,6}$/.test(ws[i-1].text))return null;
-  if(/^\d{1,6}(?:[.,]\d{1,3})?$/.test(t)){
-   const n=Number(t.replace(',','.'));return Number.isFinite(n)?{value:n,start:i,end:i,x:ws[i].x}:null;
+  const raw=ws[i].text.replace(/[S$]/gi,'').replace(/O/g,'0').replace(/[Il]/g,'1').replace(/\s/g,'');
+  if(/^\d{1,6}$/.test(raw)&&ws[i+1]&&/^[.,]$/.test(ws[i+1].text)&&ws[i+2]&&/^\d{1,3}$/.test(ws[i+2].text))
+   return {value:Number(raw+'.'+ws[i+2].text),start:i,end:i+2,x:ws[i].x};
+  if(/^[.,]\d{1,3}$/.test(raw)&&i>0&&/^\d{1,6}$/.test(ws[i-1].text))return null;
+  if(/^\d{1,6}[.,]\d{1,3}$/.test(raw)||/^\d{1,6}$/.test(raw)){
+   const n=Number(raw.replace(',','.'));return Number.isFinite(n)?{value:n,start:i,end:i,x:ws[i].x}:null;
   }
   return null;
  };
@@ -1273,38 +1282,29 @@ function parseBuyReceiptWords(words){
  for(const g of groups){
   const ws=g.words,raw=ws.map(w=>w.text).join(' ').replace(/\s+/g,' ').trim(),norm=clean(raw);
   if(!raw||/^(cant|cantidad|descripcion|producto|punit|unitario|total|subtotal|igv|fecha|ruc|boleta|factura|vendedor|cliente|direccion|telefono|formapago|efectivo|yape)$/.test(norm))continue;
-  const nums=[];
-  for(let i=0;i<ws.length;i++){const n=numberAt(ws,i);if(n&&(!nums.length||n.start>nums[nums.length-1].end))nums.push(n);}
   if(/\b(subtotal|igv|total a pagar|importe total|op gravada)\b/i.test(raw))continue;
-  if(!nums.length){
-   if(output.length&&raw.length>2&&!/^(son|fecha|ruc|boleta|factura)\b/i.test(raw)){
-    output[output.length-1].description=(output[output.length-1].description+' '+raw).trim();
-    output[output.length-1].rawLines.push(raw);
-   }
-   continue;
+  const nums=[];
+  for(let i=0;i<ws.length;i++){
+   const n=numberAt(ws,i);
+   if(n&&(!nums.length||n.start>nums[nums.length-1].end))nums.push(n);
   }
+  if(!nums.length)continue;
   const xmid=n=>{const w=ws[n.start];return (w.x+w.x1)/2;};
-  let qty=null,amounts=[];
-  if(qx!==null){
-   qty=nums.filter(n=>Math.abs(xmid(n)-qx)<Math.max(35,Math.abs((ux??qx)-qx)*.7)).sort((a,b)=>a.x-b.x)[0]||null;
-   amounts=nums.filter(n=>(ux!==null&&xmid(n)>=ux-18)||(tx!==null&&xmid(n)>=tx-18));
-  }else{
-   const width=Math.max(...ws.map(w=>w.x1),1);
-   qty=nums.filter(n=>xmid(n)<width*.48)[0]||nums[0]||null;
-   amounts=nums.filter(n=>n!==qty&&xmid(n)>width*.42);
-  }
-  if(!qty||!amounts.length){
-   if(output.length&&raw.length>2){output[output.length-1].description=(output[output.length-1].description+' '+raw).trim();output[output.length-1].rawLines.push(raw);}
-   continue;
-  }
-  amounts.sort((a,b)=>a.x-b.x);
-  const quantity=qty.value,total=amounts[amounts.length-1].value;
-  const unitCost=amounts.length>=2?amounts[amounts.length-2].value:(quantity>0?total/quantity:null);
-  const desc=ws.slice(qty.end+1,amounts[0].start).filter(w=>!/^S\/?$|^PEN$|^S\/\.$/i.test(w.text)).map(w=>w.text).join(' ').replace(/\s+/g,' ').trim();
-  if(!desc||quantity<=0||total<0||/^(total|subtotal|igv|descuento|vuelto|efectivo|importe)$/i.test(desc))continue;
+  const width=Math.max(...ws.map(w=>w.x1),1);
+  // A quantity is generally an integer in the leftmost numeric column.
+  const quantityCandidates=nums.filter(n=>Number.isInteger(n.value)&&n.value>0&&xmid(n)<width*.55);
+  const qty=quantityCandidates[0]||nums[0];
+  const amounts=nums.filter(n=>n!==qty&&n.value>=0).sort((a,b)=>a.x-b.x);
+  if(!amounts.length)continue;
+  const total=amounts[amounts.length-1].value;
+  const unitCost=amounts.length>1?amounts[amounts.length-2].value:(qty.value>0?total/qty.value:null);
+  const desc=ws.filter(w=>w.x>=(ws[qty.end].x1||ws[qty.end].x)-1&&w.x<amounts[0].x)
+   .filter(w=>!/^S\/?$|^PEN$|^S\/\.$|^[.,]$|^\d+(?:[.,]\d+)?$/.test(w.text.trim()))
+   .map(w=>w.text).join(' ').replace(/\s+/g,' ').trim();
+  if(!desc||qty.value<=0||total<0||/^(total|subtotal|igv|descuento|vuelto|efectivo|importe)$/i.test(desc))continue;
   const confidence=ws.reduce((n,w)=>n+w.confidence,0)/ws.length;
-  output.push({description:desc,quantity,total,unitCost,quantityNeedsReview:confidence<35,amountNeedsReview:confidence<35,
-   reviewReason:confidence<35?'Lectura de baja confianza. Contrasta con la fotografía.':null,rawText:raw,rawLines:[raw],productId:null,ocrConfidence:Math.round(confidence)});
+  output.push({description:desc,quantity:qty.value,total,unitCost,quantityNeedsReview:false,amountNeedsReview:false,
+   reviewReason:null,rawText:raw,rawLines:[raw],productId:null,ocrConfidence:Math.round(confidence)});
  }
  return output;
 }
@@ -1323,11 +1323,11 @@ async function runBuyReceiptAI(){
   const canvas=await prepareBuyReceiptImage(file,3);
   const read=async mode=>await Tesseract.recognize(canvas,'spa',{logger:m=>{
    if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo boleta (modo '+mode+')… '+Math.round(m.progress*100)+'%';
-  },tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'});
+  },tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'},{text:true,blocks:true,tsv:true});
   const first=await read(6);
-  let chosen=first,rows=parseBuyReceiptWords(first?.data?.words||[]);
+  let chosen=first,rows=parseBuyReceiptWords(flattenBuyOcrWords(first?.data||{}));
   const second=await read(11);
-  const rowsSecond=parseBuyReceiptWords(second?.data?.words||[]);
+  const rowsSecond=parseBuyReceiptWords(flattenBuyOcrWords(second?.data||{}));
   const score=(r,d)=>r.length*100+r.reduce((n,x)=>n+(x.ocrConfidence||0),0)/Math.max(1,r.length)+(d?.text?.length||0)*.001;
   if(score(rowsSecond,second?.data)>score(rows,first?.data)){chosen=second;rows=rowsSecond;}
   const fullText=String(chosen?.data?.text||'');
