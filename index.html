@@ -1241,60 +1241,97 @@ async function prepareBuyReceiptImage(file,scale=2){
  return canvas;
 }
 function parseBuyReceiptWords(words){
- const valid=(words||[]).filter(w=>w&&String(w.text||'').trim()&&w.bbox&&Number(w.confidence??0)>=20)
-  .map(w=>({text:String(w.text).trim(),x:Number(w.bbox.x0),y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,
-   h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),x1:Number(w.bbox.x1)}))
+ const clean=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const valid=(words||[]).filter(w=>w&&String(w.text||'').trim()&&w.bbox)
+  .map(w=>({text:String(w.text).trim(),x:Number(w.bbox.x0),x1:Number(w.bbox.x1),y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),confidence:Number(w.confidence??50)}))
+  .filter(w=>Number.isFinite(w.x)&&Number.isFinite(w.y)&&w.confidence>=8)
   .sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!valid.length)return [];
- const medianH=[...valid].map(w=>w.h).sort((a,b)=>a-b)[Math.floor(valid.length/2)]||18;
- const tolerance=Math.max(8,medianH*.62),groups=[];
+ const heights=valid.map(w=>w.h).sort((a,b)=>a-b),medianH=heights[Math.floor(heights.length/2)]||18;
+ const tolerance=Math.max(7,medianH*.72),groups=[];
  for(const w of valid){
-  let g=groups.find(x=>Math.abs(x.y-w.y)<=tolerance);
-  if(!g){g={y:w.y,words:[]};groups.push(g)}
-  g.words.push(w);g.y=g.words.reduce((n,z)=>n+z.y,0)/g.words.length;
+  let g=groups.find(z=>Math.abs(z.cy-w.y)<=tolerance);
+  if(!g){g={cy:w.y,words:[]};groups.push(g)}
+  g.words.push(w);g.cy=g.words.reduce((n,z)=>n+z.y,0)/g.words.length;
  }
- const amountToken=t=>/^(?:S\/\.?|PEN)?\s*\d{1,6}(?:[.,]\d{1,4})$/.test(String(t).replace(/\s/g,''));
- const qtyToken=t=>/^\d{1,5}(?:[.,]\d{1,3})?$/.test(String(t).replace(/\s/g,''));
- const toNumber=t=>{let v=String(t).replace(/[^\d.,]/g,'');if(v.includes(',')&&!v.includes('.'))v=v.replace(',','.');else v=v.replace(/,/g,'');const n=Number(v);return Number.isFinite(n)?n:null};
- const ignored=/^(cant(?:idad)?|descripci[oó]n|producto|p\.?unit|unitario|total|subtotal|igv|fecha|ruc|boleta|factura|vendedor|cliente|direccion|tel[eé]fono|forma|pago|efectivo|yape|gracias)$/i;
- const rows=[];
- for(const group of groups.sort((a,b)=>a.y-b.y)){
-  const ws=group.words.sort((a,b)=>a.x-b.x),tokens=ws.map(w=>w.text);
-  const line=tokens.join(' ').replace(/\s+/g,' ').trim();
-  if(!line||ignored.test(line)||/^(total|subtotal|igv|fecha|ruc|vendedor|cliente)\b/i.test(line))continue;
-  const moneyIndexes=[];
-  tokens.forEach((t,i)=>{if(amountToken(t))moneyIndexes.push(i)});
-  if(!moneyIndexes.length)continue;
-  const lastMoney=moneyIndexes[moneyIndexes.length-1],total=toNumber(tokens[lastMoney]);
-  if(total===null||total<0)continue;
-  let qtyIndex=-1,quantity=null;
-  for(let i=0;i<lastMoney;i++){if(qtyToken(tokens[i])){const n=toNumber(tokens[i]);if(n>0){qtyIndex=i;quantity=n;break}}}
-  if(qtyIndex<0)continue;
-  const description=tokens.slice(qtyIndex+1,lastMoney).filter(t=>!amountToken(t)&&!/^S\/?\.?$|^PEN$/i.test(String(t).replace(/\s/g,''))).join(' ').replace(/\s+/g,' ').trim();
-  if(!description||ignored.test(description))continue;
-  rows.push({description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,
-   amountNeedsReview:false,reviewReason:null,rawText:line,rawLines:[line],productId:null});
+ groups.sort((a,b)=>a.cy-b.cy).forEach(g=>g.words.sort((a,b)=>a.x-b.x));
+ const headerWords=groups.flatMap(g=>g.words);
+ const findHeader=rx=>headerWords.find(w=>rx.test(clean(w.text)));
+ const qh=findHeader(/^(cant|cantidad|unid|qty)$/),uh=findHeader(/^(punit|unitario|precio|costounitario)$/),th=findHeader(/^total$/);
+ const qx=qh?(qh.x+qh.x1)/2:null,ux=uh?(uh.x+uh.x1)/2:null,tx=th?(th.x+th.x1)/2:null;
+ const numberAt=(ws,i)=>{
+  let t=ws[i].text.replace(/[S$]/gi,'').replace(/O/g,'0').replace(/[Il]/g,'1');
+  if(/^\d{1,6}$/.test(t)&&ws[i+1]&&/^[.,]$/.test(ws[i+1].text)&&ws[i+2]&&/^\d{1,3}$/.test(ws[i+2].text))
+   return {value:Number(t+'.'+ws[i+2].text),start:i,end:i+2,x:ws[i].x};
+  if(/^[.,]\d{1,3}$/.test(t)&&i>0&&/^\d{1,6}$/.test(ws[i-1].text))return null;
+  if(/^\d{1,6}(?:[.,]\d{1,3})?$/.test(t)){
+   const n=Number(t.replace(',','.'));return Number.isFinite(n)?{value:n,start:i,end:i,x:ws[i].x}:null;
+  }
+  return null;
+ };
+ const output=[];
+ for(const g of groups){
+  const ws=g.words,raw=ws.map(w=>w.text).join(' ').replace(/\s+/g,' ').trim(),norm=clean(raw);
+  if(!raw||/^(cant|cantidad|descripcion|producto|punit|unitario|total|subtotal|igv|fecha|ruc|boleta|factura|vendedor|cliente|direccion|telefono|formapago|efectivo|yape)$/.test(norm))continue;
+  const nums=[];
+  for(let i=0;i<ws.length;i++){const n=numberAt(ws,i);if(n&&(!nums.length||n.start>nums[nums.length-1].end))nums.push(n);}
+  if(/\b(subtotal|igv|total a pagar|importe total|op gravada)\b/i.test(raw))continue;
+  if(!nums.length){
+   if(output.length&&raw.length>2&&!/^(son|fecha|ruc|boleta|factura)\b/i.test(raw)){
+    output[output.length-1].description=(output[output.length-1].description+' '+raw).trim();
+    output[output.length-1].rawLines.push(raw);
+   }
+   continue;
+  }
+  const xmid=n=>{const w=ws[n.start];return (w.x+w.x1)/2;};
+  let qty=null,amounts=[];
+  if(qx!==null){
+   qty=nums.filter(n=>Math.abs(xmid(n)-qx)<Math.max(35,Math.abs((ux??qx)-qx)*.7)).sort((a,b)=>a.x-b.x)[0]||null;
+   amounts=nums.filter(n=>(ux!==null&&xmid(n)>=ux-18)||(tx!==null&&xmid(n)>=tx-18));
+  }else{
+   const width=Math.max(...ws.map(w=>w.x1),1);
+   qty=nums.filter(n=>xmid(n)<width*.48)[0]||nums[0]||null;
+   amounts=nums.filter(n=>n!==qty&&xmid(n)>width*.42);
+  }
+  if(!qty||!amounts.length){
+   if(output.length&&raw.length>2){output[output.length-1].description=(output[output.length-1].description+' '+raw).trim();output[output.length-1].rawLines.push(raw);}
+   continue;
+  }
+  amounts.sort((a,b)=>a.x-b.x);
+  const quantity=qty.value,total=amounts[amounts.length-1].value;
+  const unitCost=amounts.length>=2?amounts[amounts.length-2].value:(quantity>0?total/quantity:null);
+  const desc=ws.slice(qty.end+1,amounts[0].start).filter(w=>!/^S\/?$|^PEN$|^S\/\.$/i.test(w.text)).map(w=>w.text).join(' ').replace(/\s+/g,' ').trim();
+  if(!desc||quantity<=0||total<0||/^(total|subtotal|igv|descuento|vuelto|efectivo|importe)$/i.test(desc))continue;
+  const confidence=ws.reduce((n,w)=>n+w.confidence,0)/ws.length;
+  output.push({description:desc,quantity,total,unitCost,quantityNeedsReview:confidence<35,amountNeedsReview:confidence<35,
+   reviewReason:confidence<35?'Lectura de baja confianza. Contrasta con la fotografía.':null,rawText:raw,rawLines:[raw],productId:null,ocrConfidence:Math.round(confidence)});
  }
- return rows;
+ return output;
 }
 async function runBuyReceiptAI(){
  const file=$('buyFile')?.files?.[0];if(!file)return;
  const btn=$('buyRunOcr');if(btn)btn.disabled=true;
  const box=$('buyParsedReview');
  $('buyOcrStatus').textContent='Leyendo la boleta y organizando los datos en una tabla…';
- box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">El sistema está analizando la fotografía. Los datos no confirmados quedarán señalados para revisión.</p>';
+ box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">Se analizará la distribución de columnas y se contrastarán dos modos de lectura.</p>';
  try{
-  if(!file.type.startsWith('image/'))throw new Error('Por ahora adjunta la boleta como fotografía JPG, PNG o WEBP.');
+  if(!file.type.startsWith('image/'))throw new Error('Adjunta la boleta como fotografía JPG, PNG o WEBP.');
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa JPG, PNG o WEBP.');
   if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
   if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
   window.__buyReceiptImageUrl=URL.createObjectURL(file);
   const canvas=await prepareBuyReceiptImage(file,3);
-  const result=await Tesseract.recognize(canvas,'spa',{logger:m=>{
-   if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo productos… '+Math.round(m.progress*100)+'%';
-  },tessedit_pageseg_mode:11,preserve_interword_spaces:'1'});
-  const fullText=String(result?.data?.text||'');
-  if(!fullText.trim())throw new Error('No se pudo leer texto. Toma la foto de frente, completa y con buena iluminación.');
+  const read=async mode=>await Tesseract.recognize(canvas,'spa',{logger:m=>{
+   if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo boleta (modo '+mode+')… '+Math.round(m.progress*100)+'%';
+  },tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'});
+  const first=await read(6);
+  let chosen=first,rows=parseBuyReceiptWords(first?.data?.words||[]);
+  const second=await read(11);
+  const rowsSecond=parseBuyReceiptWords(second?.data?.words||[]);
+  const score=(r,d)=>r.length*100+r.reduce((n,x)=>n+(x.ocrConfidence||0),0)/Math.max(1,r.length)+(d?.text?.length||0)*.001;
+  if(score(rowsSecond,second?.data)>score(rows,first?.data)){chosen=second;rows=rowsSecond;}
+  const fullText=String(chosen?.data?.text||'');
+  if(!fullText.trim())throw new Error('El lector no pudo extraer texto. Verifica que la foto esté completa y enfocada.');
   $('buyOcrText').value=fullText;
   const header=fullText.match(/(?:N[°º.]?\s*(?:de\s*)?(?:venta|documento)|venta\s*n[°º.]?)\s*[:#-]?\s*([A-Z0-9-]+)/i);
   if(header)$('buyDocumentNumber').value=header[1];
@@ -1303,22 +1340,19 @@ async function runBuyReceiptAI(){
   const catalogResult=await db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000);
   if(catalogResult.error)throw catalogResult.error;
   window.__buyCatalog=catalogResult.data||[];
-  let rows=parseBuyReceiptWords(result?.data?.words||[]);
-  if(!rows.length){
-   rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
-    reviewReason:'No se pudo separar con seguridad la descripción, cantidad e importe. Contrasta con la fotografía.',
-    rawText:'Pendiente de lectura manual',rawLines:[],productId:null}];
-  }
+  if(!rows.length)rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
+   reviewReason:'No se pudieron separar las columnas con suficiente seguridad. Completa esta fila contrastando la fotografía.',
+   rawText:'Lectura pendiente de validar',rawLines:[],productId:null}];
   renderBuyReceiptReview(rows,window.__buyCatalog);
-  $('buyOcrStatus').textContent=rows.some(x=>x.quantityNeedsReview||x.amountNeedsReview)
-   ?'Lectura organizada en tabla. Hay datos pendientes de confirmar con la fotografía.'
-   :'Lectura organizada en tabla. Verifica cada fila con la fotografía original.';
+  const recognized=rows.filter(x=>x.description&&Number(x.quantity)>0&&Number.isFinite(Number(x.total))).length;
+  $('buyOcrStatus').textContent=recognized
+   ?'Lectura organizada: '+recognized+' fila(s) detectada(s). Verifica descripción, cantidad y precios con la fotografía.'
+   :'La imagen contiene texto, pero no se pudieron separar sus columnas. Los campos permanecen pendientes de revisión.';
  }catch(err){
   $('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);
   window.__buyReceiptRows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
    reviewReason:'Lectura pendiente. Completa los datos contrastando la fotografía.',rawText:'Pendiente de lectura',rawLines:[],productId:null}];
-  const catalog=window.__buyCatalog||[];
-  renderBuyReceiptReview(window.__buyReceiptRows,catalog);
+  renderBuyReceiptReview(window.__buyReceiptRows,window.__buyCatalog||[]);
   const msg=document.createElement('p');msg.className='buy-note';msg.textContent=err?.message||String(err);box.prepend(msg);
  }finally{if(btn)btn.disabled=false}
 }
