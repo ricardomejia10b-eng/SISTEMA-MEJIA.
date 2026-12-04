@@ -1240,105 +1240,98 @@ async function prepareBuyReceiptImage(file,scale=2){
  ctx.putImageData(image,0,0);
  return canvas;
 }
+function parseBuyReceiptWords(words){
+ const valid=(words||[]).filter(w=>w&&String(w.text||'').trim()&&w.bbox&&Number(w.confidence??0)>=20)
+  .map(w=>({text:String(w.text).trim(),x:Number(w.bbox.x0),y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,
+   h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),x1:Number(w.bbox.x1)}))
+  .sort((a,b)=>a.y-b.y||a.x-b.x);
+ if(!valid.length)return [];
+ const medianH=[...valid].map(w=>w.h).sort((a,b)=>a-b)[Math.floor(valid.length/2)]||18;
+ const tolerance=Math.max(8,medianH*.62),groups=[];
+ for(const w of valid){
+  let g=groups.find(x=>Math.abs(x.y-w.y)<=tolerance);
+  if(!g){g={y:w.y,words:[]};groups.push(g)}
+  g.words.push(w);g.y=g.words.reduce((n,z)=>n+z.y,0)/g.words.length;
+ }
+ const amountToken=t=>/^(?:S\/\.?|PEN)?\s*\d{1,6}(?:[.,]\d{1,4})$/.test(String(t).replace(/\s/g,''));
+ const qtyToken=t=>/^\d{1,5}(?:[.,]\d{1,3})?$/.test(String(t).replace(/\s/g,''));
+ const toNumber=t=>{let v=String(t).replace(/[^\d.,]/g,'');if(v.includes(',')&&!v.includes('.'))v=v.replace(',','.');else v=v.replace(/,/g,'');const n=Number(v);return Number.isFinite(n)?n:null};
+ const ignored=/^(cant(?:idad)?|descripci[oó]n|producto|p\.?unit|unitario|total|subtotal|igv|fecha|ruc|boleta|factura|vendedor|cliente|direccion|tel[eé]fono|forma|pago|efectivo|yape|gracias)$/i;
+ const rows=[];
+ for(const group of groups.sort((a,b)=>a.y-b.y)){
+  const ws=group.words.sort((a,b)=>a.x-b.x),tokens=ws.map(w=>w.text);
+  const line=tokens.join(' ').replace(/\s+/g,' ').trim();
+  if(!line||ignored.test(line)||/^(total|subtotal|igv|fecha|ruc|vendedor|cliente)\b/i.test(line))continue;
+  const moneyIndexes=[];
+  tokens.forEach((t,i)=>{if(amountToken(t))moneyIndexes.push(i)});
+  if(!moneyIndexes.length)continue;
+  const lastMoney=moneyIndexes[moneyIndexes.length-1],total=toNumber(tokens[lastMoney]);
+  if(total===null||total<0)continue;
+  let qtyIndex=-1,quantity=null;
+  for(let i=0;i<lastMoney;i++){if(qtyToken(tokens[i])){const n=toNumber(tokens[i]);if(n>0){qtyIndex=i;quantity=n;break}}}
+  if(qtyIndex<0)continue;
+  const description=tokens.slice(qtyIndex+1,lastMoney).filter((t,i)=>!amountToken(t)).join(' ').replace(/\s+/g,' ').trim();
+  if(!description||ignored.test(description))continue;
+  rows.push({description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,
+   amountNeedsReview:false,reviewReason:null,rawText:line,rawLines:[line],productId:null});
+ }
+ return rows;
+}
 async function runBuyReceiptAI(){
- const file=$('buyFile')?.files?.[0];if(!file||!file.type.startsWith('image/'))return;
- const btn=$('buyRunOcr');btn.disabled=true;
- $('buyOcrStatus').textContent='Mejorando la fotografía y leyendo la boleta en este dispositivo…';
- $('buyParsedReview').innerHTML='<strong>Preparando imagen…</strong><p class="buy-note">Se ampliará y mejorará el contraste de la foto original. No se enviará a una API de pago.</p>';
+ const file=$('buyFile')?.files?.[0];if(!file)return;
+ const btn=$('buyRunOcr');if(btn)btn.disabled=true;
+ const box=$('buyParsedReview');
+ $('buyOcrStatus').textContent='Leyendo la boleta y organizando los datos en una tabla…';
+ box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">El sistema está analizando la fotografía. Los datos no confirmados quedarán señalados para revisión.</p>';
  try{
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa una foto JPG, PNG o WEBP.');
-  if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el motor local de lectura. Recarga la página e inténtalo nuevamente.');
+  if(!file.type.startsWith('image/'))throw new Error('Por ahora adjunta la boleta como fotografía JPG, PNG o WEBP.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa JPG, PNG o WEBP.');
+  if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
+  if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
   window.__buyReceiptImageUrl=URL.createObjectURL(file);
-  const fullCanvas=await prepareBuyReceiptImage(file,2);
-  const fullResult=await Tesseract.recognize(fullCanvas,'spa',{logger:m=>{
-   if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Analizando la boleta completa… '+Math.round(m.progress*100)+'%';
-  },tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});
-  const fullText=String(fullResult?.data?.text||'');
-  let tableCanvas=null,tableText='';
-  const lines=fullResult?.data?.lines||[];
-  const headerLine=lines.find(x=>/cant\s+descrip|cantidad\s+descrip/i.test(x.text||''));
-  const totalLine=[...lines].reverse().find(x=>/^\s*total\b/i.test(x.text||''));
-  if(headerLine&&totalLine&&totalLine.bbox?.y1>headerLine.bbox?.y0){
-   const top=Math.max(0,Math.floor(headerLine.bbox.y0/2)-18);
-   const bottom=Math.min(fullCanvas.height,Math.ceil(totalLine.bbox.y1/2)+28);
-   if(bottom-top>100){
-    tableCanvas=document.createElement('canvas');
-    const scale=1.5;
-    tableCanvas.width=fullCanvas.width*scale;
-    tableCanvas.height=Math.round((bottom-top)*scale);
-    const tctx=tableCanvas.getContext('2d');
-    tctx.fillStyle='#fff';tctx.fillRect(0,0,tableCanvas.width,tableCanvas.height);
-    tctx.drawImage(fullCanvas,0,top*2,fullCanvas.width,(bottom-top)*2,0,0,tableCanvas.width,tableCanvas.height);
-    const tableResult=await Tesseract.recognize(tableCanvas,'spa',{logger:m=>{
-     if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Leyendo filas de productos ampliadas… '+Math.round(m.progress*100)+'%';
-    },tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});
-    tableText=String(tableResult?.data?.text||'');
-   }
-  }
-  const raw=tableText.trim()?tableText:fullText;
-  if(!raw.trim())throw new Error('No se pudo reconocer texto. Toma otra foto, de frente y con buena iluminación.');
-  $('buyOcrText').value=raw;
+  const canvas=await prepareBuyReceiptImage(file,3);
+  const result=await Tesseract.recognize(canvas,'spa',{logger:m=>{
+   if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo productos… '+Math.round(m.progress*100)+'%';
+  },tessedit_pageseg_mode:11,preserve_interword_spaces:'1'});
+  const fullText=String(result?.data?.text||'');
+  if(!fullText.trim())throw new Error('No se pudo leer texto. Toma la foto de frente, completa y con buena iluminación.');
+  $('buyOcrText').value=fullText;
   const header=fullText.match(/(?:N[°º.]?\s*(?:de\s*)?(?:venta|documento)|venta\s*n[°º.]?)\s*[:#-]?\s*([A-Z0-9-]+)/i);
   if(header)$('buyDocumentNumber').value=header[1];
   const totalMatch=fullText.match(/\btotal\b[\s\S]{0,45}?(?:PEN\s*|S\/\.?\s*)(\d+(?:[.,]\d{1,2})?)/i);
-  if(totalMatch){
-   const n=Number(totalMatch[1].replace(',','.'));
-   if(Number.isFinite(n))$('buyDocumentTotal').value=n.toFixed(2);
-  }
+  if(totalMatch){const n=Number(totalMatch[1].replace(',','.'));if(Number.isFinite(n))$('buyDocumentTotal').value=n.toFixed(2)}
   const catalogResult=await db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000);
   if(catalogResult.error)throw catalogResult.error;
   window.__buyCatalog=catalogResult.data||[];
-  const rows=parseBuyReceiptLines(raw);
+  let rows=parseBuyReceiptWords(result?.data?.words||[]);
   if(!rows.length){
-   $('buyParsedReview').innerHTML='<strong>Texto leído, pero no se identificaron líneas con importes inequívocos.</strong><p class="buy-note">No se inventaron cantidades ni precios. Revisa el texto OCR y completa las líneas manualmente.</p><pre style="white-space:pre-wrap;max-height:260px;overflow:auto">'+esc(raw)+'</pre>';
-   $('buyOcrStatus').textContent='Lectura local terminada. Requiere revisión manual.';
-   return;
+   rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
+    reviewReason:'No se pudo separar con seguridad la descripción, cantidad e importe. Contrasta con la fotografía.',
+    rawText:'Pendiente de lectura manual',rawLines:[],productId:null}];
   }
-  renderBuyReceiptReview(rows,catalogResult.data||[]);
-  $('buyOcrStatus').textContent='Lectura local mejorada: '+rows.length+' líneas candidatas. Verifica cada fila con la foto original.';
+  renderBuyReceiptReview(rows,window.__buyCatalog);
+  $('buyOcrStatus').textContent=rows.some(x=>x.quantityNeedsReview||x.amountNeedsReview)
+   ?'Lectura organizada en tabla. Hay datos pendientes de confirmar con la fotografía.'
+   :'Lectura organizada en tabla. Verifica cada fila con la fotografía original.';
  }catch(err){
-  $('buyOcrStatus').textContent='No se pudo completar la lectura local: '+(err?.message||err);
-  $('buyParsedReview').innerHTML='<strong>No se pudo leer la boleta</strong><p class="buy-note">'+esc(err?.message||err)+'</p>';
- }finally{btn.disabled=false;}
+  $('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);
+  window.__buyReceiptRows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
+   reviewReason:'Lectura pendiente. Completa los datos contrastando la fotografía.',rawText:'Pendiente de lectura',rawLines:[],productId:null}];
+  const catalog=window.__buyCatalog||[];
+  renderBuyReceiptReview(window.__buyReceiptRows,catalog);
+  const msg=document.createElement('p');msg.className='buy-note';msg.textContent=err?.message||String(err);box.prepend(msg);
+ }finally{if(btn)btn.disabled=false}
 }
 $('buyRunOcr')?.addEventListener('click',runBuyReceiptAI);
 
 function normalizeBuyText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-function parseBuyReceiptLines(raw){
- const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const rows=[];let pending=[];
- const isNoiseLine=v=>/(^|\b)(total|subtotal|igv|fecha|vendedor|cliente|estado de pago|m pago|forma de pago|efectivo|yape|gracias|venta no|ruc|direccion|celular|telefono)(\b|$)/i.test(v);
- // Solo se aceptan cifras numéricas explícitas. No se convierten letras parecidas a números.
- const moneyRe=/(?:PEN\s*|S\/\.?\s*)(\d+(?:[.,]\d{1,4})?)/i;
- const parseAmount=v=>{let n=String(v).trim();if(n.includes(',')&&!n.includes('.'))n=n.replace(',','.');else n=n.replace(/,/g,'');const amount=Number(n);return Number.isFinite(amount)?amount:null};
- const addCandidate=(candidate,sourceLine)=>{
-  const match=candidate.match(moneyRe);if(!match)return false;
-  const before=candidate.slice(0,match.index).trim();
-  const qtyMatch=before.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
-  const description=(qtyMatch?qtyMatch[2]:before).replace(/\s+/g,' ').trim();
-  if(!description||isNoiseLine(description))return false;
-  const total=parseAmount(match[1]);if(total===null||total<0)return false;
-  const quantity=qtyMatch?Number(qtyMatch[1].replace(',','.')):null;
-  const validQty=quantity!==null&&quantity>0;
-  rows.push({description,quantity:validQty?quantity:null,total,unitCost:validQty?total/quantity:null,
-   quantityNeedsReview:!validQty,amountNeedsReview:false,reviewReason:null,
-   rawLines:[...pending,sourceLine],rawText:candidate,originalAmountText:match[1]});
-  return true;
- };
- for(const line of lines){
-  if(isNoiseLine(line)){pending=[];continue}
-  if(moneyRe.test(line)){
-   addCandidate([...pending,line].join(' ').trim(),line);pending=[];continue;
-  }
-  if(/\d|[A-Za-zÁÉÍÓÚÑ]{3,}/.test(line))pending.push(line);
- }
- return rows;
-}
+function parseBuyReceiptLines(raw){return []}
+
 function renderBuyReceiptReview(rows,catalog){
  const box=$('buyParsedReview');if(!box)return;
  window.__buyReceiptRows=rows.map(x=>({...x,productId:x.productId||null}));
  const productOptions='<option value="">Sin vincular</option><option value="__new__">Producto nuevo</option>'+(catalog||[]).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
- const totalRead=rows.reduce((sum,row)=>sum+Number(row.total||0),0);
+ const totalRead=rows.reduce((sum,row)=>sum+(Number.isFinite(Number(row.total))?Number(row.total):0),0);
  const documentTotal=Number($('buyDocumentTotal')?.value||0);
  const mismatch=documentTotal>0&&Math.abs(totalRead-documentTotal)>0.02;
  const imagePreview=window.__buyReceiptImageUrl?'<img src="'+window.__buyReceiptImageUrl+'" alt="Fotografía original de la boleta" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin:10px auto;border-radius:8px">':'';
@@ -1352,7 +1345,7 @@ function renderBuyReceiptReview(rows,catalog){
  '<td><input type="number" min="0" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(x.total===null||x.total===undefined?'':Number(x.total).toFixed(2))+'" aria-label="Total de línea" style="width:100px"></td>'+
  '<td><span data-buy-previous="'+i+'">Vincula un producto</span></td>'+
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
- '<td><span data-buy-review="'+i+'" class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview?'Cantidad por confirmar':'Verificar con foto')+'</span></td>'+
+ '<td><span data-buy-review="'+i+'" class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview||x.amountNeedsReview?(x.reviewReason||'Datos por confirmar'):'Verificar con foto')+'</span></td>'+
  '</tr>').join('')+'</tbody></table></div>'+
  '<div class="buy-actions" style="margin-top:12px"><button type="button" class="secondary" id="buyAddManualRow">+ Agregar producto manualmente</button><button type="button" id="buySavePending">Guardar boleta pendiente</button></div>'+
  '<p class="buy-note">No se modifican existencias, costos ni precios de venta al leer o guardar esta boleta pendiente.</p>';
