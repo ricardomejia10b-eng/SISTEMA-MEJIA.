@@ -1299,12 +1299,33 @@ function parseBuyReceiptWords(words){
  }
  return out;
 }
+async function recognizeBuyReceiptWithLimit(canvas,{mode=6,statusLabel='Reconociendo boleta',timeoutMs=120000}={}){
+ if(!window.Tesseract?.createWorker)throw new Error('El lector OCR no está disponible. Recarga la página e inténtalo nuevamente.');
+ let worker=null,initTimer=null,recognitionTimer=null;
+ const workerPromise=Tesseract.createWorker('spa',1,{logger:m=>{
+  if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent=statusLabel+' · '+Math.round(m.progress*100)+'%';
+  else if(m.status==='loading tesseract core'||m.status==='loading language traineddata')$('buyOcrStatus').textContent='Preparando motor de lectura…';
+ }});
+ try{
+  worker=await Promise.race([workerPromise,new Promise((_,reject)=>{initTimer=setTimeout(()=>reject(new Error('El motor OCR tardó demasiado en iniciar. Verifica tu conexión y vuelve a intentarlo.')),60000)})]);
+  clearTimeout(initTimer);
+  await worker.setParameters({tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'});
+  const result=await Promise.race([worker.recognize(canvas),new Promise((_,reject)=>{recognitionTimer=setTimeout(()=>reject(new Error('La lectura superó los 2 minutos y se detuvo para evitar que la pantalla quede bloqueada. Puedes volver a intentarlo.')),timeoutMs)})]);
+  return result;
+ }catch(error){
+  if(!worker)workerPromise.then(w=>w.terminate()).catch(()=>{});
+  throw error;
+ }finally{
+  clearTimeout(initTimer);clearTimeout(recognitionTimer);
+  if(worker)await worker.terminate().catch(()=>{});
+ }
+}
 async function runBuyReceiptAI(){
  const file=$('buyFile')?.files?.[0];if(!file)return;
  const btn=$('buyRunOcr');if(btn)btn.disabled=true;
  const box=$('buyParsedReview');
- $('buyOcrStatus').textContent='Leyendo la boleta y organizando los datos en una tabla…';
- box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">Se analizará la distribución de columnas y se contrastarán dos modos de lectura.</p>';
+ $('buyOcrStatus').textContent='Leyendo la boleta…';
+ box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">El documento se procesa en el navegador. La lectura tiene un límite de tiempo y podrás reintentar si falla.</p>';
  try{
   let rows=[], fullText='';
   if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
@@ -1332,7 +1353,7 @@ async function runBuyReceiptAI(){
      const page=await pdf.getPage(pageNo),viewport=page.getViewport({scale:1.8}),canvas=document.createElement('canvas');
      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-     const result=await Tesseract.recognize(canvas,'spa',{logger:m=>{if(m.status==='recognizing text')$('buyOcrStatus').textContent='OCR página '+pageNo+'/'+pdf.numPages+' · '+Math.round((m.progress||0)*100)+'%'}},{text:true,blocks:true,tsv:true});
+     const result=await recognizeBuyReceiptWithLimit(canvas,{mode:6,statusLabel:'OCR página '+pageNo+'/'+pdf.numPages,timeoutMs:120000});
      fullText+='\n'+String(result?.data?.text||'');rows.push(...parseBuyReceiptWords(flattenBuyOcrWords(result?.data||{})));
     }
    }
@@ -1341,15 +1362,11 @@ async function runBuyReceiptAI(){
    if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
    if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
    window.__buyReceiptImageUrl=URL.createObjectURL(file);
-   const canvas=await prepareBuyReceiptImage(file,3);
-   const read=async mode=>await Tesseract.recognize(canvas,'spa',{logger:m=>{
-    if(m.status==='recognizing text'&&Number.isFinite(m.progress))$('buyOcrStatus').textContent='Reconociendo boleta (modo '+mode+')… '+Math.round(m.progress*100)+'%';
-   },tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1'},{text:true,blocks:true,tsv:true});
-   const first=await read(6),rowsFirst=parseBuyReceiptWords(flattenBuyOcrWords(first?.data||{}));
-   const second=await read(11),rowsSecond=parseBuyReceiptWords(flattenBuyOcrWords(second?.data||{}));
-   const score=r=>r.length*100+r.reduce((n,x)=>n+(x.ocrConfidence||0),0)/Math.max(1,r.length);
-   const useSecond=score(rowsSecond)>score(rowsFirst);rows=useSecond?rowsSecond:rowsFirst;
-   fullText=String((useSecond?second:first)?.data?.text||'');
+   $('buyOcrStatus').textContent='Preparando imagen para lectura…';
+   const canvas=await prepareBuyReceiptImage(file,2);
+   const result=await recognizeBuyReceiptWithLimit(canvas,{mode:6,statusLabel:'Reconociendo boleta',timeoutMs:120000});
+   rows=parseBuyReceiptWords(flattenBuyOcrWords(result?.data||{}));
+   fullText=String(result?.data?.text||'');
   }
   if(!fullText.trim())throw new Error('No se pudo extraer texto del documento. Verifica la calidad o vuelve a escanearlo.');
   $('buyOcrText').value=fullText;
