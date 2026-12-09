@@ -1563,43 +1563,55 @@ $('buyGuidedFinish')?.addEventListener('click',()=>{
  $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
 });
 $('buyGuidedMic')?.addEventListener('click',()=>{
+ const status=$('buyVoiceStatus'),mic=$('buyGuidedMic');
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){$('buyVoiceStatus').textContent='Este navegador no ofrece dictado por voz.';return}
- if(!$('buySupplier')?.value){$('buyVoiceStatus').textContent='Primero selecciona el proveedor.';return}
- const listen=()=>{
-  const rec=new Speech();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
-  $('buyGuidedMic').disabled=true;$('buyVoiceStatus').textContent='Escuchando…';
+ if(!Speech){status.textContent='Este navegador no ofrece reconocimiento de voz. Abre el sistema en Chrome y permite el micrófono.';return}
+ if(!$('buySupplier')?.value){status.textContent='Primero selecciona el proveedor.';return}
+ let rec;
+ try{
+  rec=new Speech();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
+  mic.disabled=true;status.textContent='Escuchando… habla ahora.';
+  rec.onstart=()=>{status.textContent='Micrófono activo. Di el dato de esta etapa.'};
   rec.onresult=ev=>{
-   const spoken=ev.results?.[0]?.[0]?.transcript?.trim()||'';if(!spoken)return;
+   const spoken=ev.results?.[0]?.[0]?.transcript?.trim()||'';
+   if(!spoken){status.textContent='No se recibió voz. Pulsa el micrófono e inténtalo otra vez.';return}
    const rows=window.__buyReceiptRows||[];
    if(buyGuidedStage==='products'){
     rows.push({description:spoken,quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,rawText:spoken,rawLines:[spoken],productId:null});
+    window.__buyReceiptRows=rows;
     renderBuyReceiptReview(rows,window.__buyCatalog||[]);
-    $('buyVoiceStatus').textContent='Producto agregado: '+spoken+'. Dicta el siguiente o pasa a cantidades.';
+    status.textContent='Producto agregado: '+spoken+'. Dicta el siguiente o pasa a cantidades.';
    }else{
-    const field=buyGuidedStage==='quantities'?'quantity':'total',cleaned=spoken.toLowerCase().replace(/\s+sol(?:es)?$/,'').trim();
+    const field=buyGuidedStage==='quantities'?'quantity':'total';
+    const cleaned=spoken.toLowerCase().replace(/\\s+sol(?:es)?$/,'').trim();
     const value=buySpeechNumber(cleaned);
-    if(!Number.isFinite(value)||value<=0){$('buyVoiceStatus').textContent='No reconocí un número válido. Repite solo el número.';return}
+    if(!Number.isFinite(value)||value<=0){status.textContent='No reconocí un número válido. Repite solo el número.';return}
     const index=rows.findIndex((r,i)=>i>=buyGuidedIndex&&(field==='quantity'?!(Number(r.quantity)>0):!(Number(r.total)>0)));
-    if(index<0){$('buyVoiceStatus').textContent='Ya completaste todos los datos de esta etapa.';return}
-    rows[index][field]=value;rows[index].quantityNeedsReview=!(Number(rows[index].quantity)>0);rows[index].amountNeedsReview=!(Number(rows[index].total)>0);
+    if(index<0){status.textContent='Ya completaste todos los datos de esta etapa.';return}
+    rows[index][field]=value;
+    rows[index].quantityNeedsReview=!(Number(rows[index].quantity)>0);
+    rows[index].amountNeedsReview=!(Number(rows[index].total)>0);
     rows[index].unitCost=Number(rows[index].quantity)>0&&Number(rows[index].total)>0?Number(rows[index].total)/Number(rows[index].quantity):null;
-    buyGuidedIndex=index+1;renderBuyReceiptReview(rows,window.__buyCatalog||[]);
-    $('buyVoiceStatus').textContent=(field==='quantity'?'Cantidad':'Precio total')+' asignado a '+rows[index].description+'. Continúa con el siguiente.';
+    buyGuidedIndex=index+1;window.__buyReceiptRows=rows;
+    renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+    status.textContent=(field==='quantity'?'Cantidad':'Precio total')+' asignado a '+rows[index].description+'. Continúa con el siguiente.';
    }
    $('buyVoiceTranscript').textContent='Reconocido: '+spoken;updateBuyGuidedUI();
   };
-  rec.onerror=ev=>{$('buyVoiceStatus').textContent='No se pudo reconocer el dato: '+ev.error};
-  rec.onend=()=>{$('buyGuidedMic').disabled=false};
-  try{rec.start()}catch(err){$('buyGuidedMic').disabled=false;$('buyVoiceStatus').textContent=err.message}
- };
- if(!window.__buyCatalog){
-  $('buyVoiceStatus').textContent='Cargando catálogo…';
-  db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000).then(({data,error})=>{
-   if(error){$('buyVoiceStatus').textContent='No se pudo cargar catálogo: '+error.message;return}
-   window.__buyCatalog=data||[];listen();
-  });
- }else listen();
+  rec.onerror=ev=>{
+   status.textContent=ev.error==='not-allowed'?'El navegador bloqueó el micrófono. Permite el acceso al micrófono para este sitio.':'No se pudo iniciar o completar el dictado ('+ev.error+').';
+  };
+  rec.onend=()=>{mic.disabled=false};
+  // Iniciar reconocimiento inmediatamente dentro del clic: no esperar consultas de red.
+  rec.start();
+  // Cargar el catálogo en segundo plano; no bloquear el inicio del micrófono.
+  if(!window.__buyCatalog){
+   db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000)
+    .then(({data,error})=>{if(!error)window.__buyCatalog=data||[];});
+  }
+ }catch(err){
+  mic.disabled=false;status.textContent='No se pudo activar el micrófono: '+(err.message||err);
+ }
 });
 
 let buySpeechRecognition=null;
