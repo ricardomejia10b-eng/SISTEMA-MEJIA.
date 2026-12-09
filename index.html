@@ -719,44 +719,33 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
   <button type="button" data-buy-pane="orders">🚚 Solicitudes a proveedores</button>
  </div>
  <div id="buyPaneReceipts" class="buy-subpane">
-  <div class="buy-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
+  <div class="buy-grid" style="grid-template-columns:minmax(0,1fr);align-items:start">
    <article class="buy-card">
-    <h3>Registrar boleta</h3>
+    <h3>Registrar compra por voz</h3>
     <label for="buySupplier">Proveedor</label>
     <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
-    <div class="buy-actions" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-     <button type="button" id="buyUpload">Cargar PDF o imagen</button>
-     <button type="button" class="secondary" id="buyScan">Tomar foto</button>
+    <div class="buy-work-card" style="margin:12px 0">
+     <strong>Dictado de productos</strong>
+     <p class="buy-note">Pulsa el micrófono y dicta: “cantidad dos, producto Chemer, precio total doce soles”. Se añadirá una fila por producto y podrás corregirla.</p>
+     <div class="buy-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <button type="button" id="buyVoiceStart">🎙️ Iniciar micrófono</button>
+      <button type="button" class="secondary" id="buyVoiceStop" disabled>Detener</button>
+     </div>
+     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Selecciona el proveedor y pulsa el micrófono para comenzar.</p>
+     <p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
     </div>
-    <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
-    <p id="buyFileName" class="buy-note" aria-live="polite">Adjunta la boleta para comenzar.</p>
-    <p class="buy-note">El PDF digital se lee directamente; si es escaneado, se aplica OCR local en el navegador. El archivo original queda guardado de forma privada.</p>
-    <div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
+    <div id="buyParsedReview" class="buy-stat">
+     <strong>Tabla de productos</strong>
+     <p class="buy-note">La tabla aparecerá aquí. Cada producto dictado se agregará como una nueva fila.</p>
+    </div>
     <div class="hidden">
+     <input id="buyFile" type="file" accept="application/pdf,image/*">
+     <p id="buyFileName"></p><div id="buyOcrStatus"></div>
      <input id="buyDocumentNumber" placeholder="Número de documento">
      <input id="buyDocumentDate" type="date">
      <input id="buyDocumentTotal" type="number" min="0" step="0.01">
      <button type="button" id="buyRunOcr" disabled>Leer documento</button>
-     <textarea id="buyOcrText"></textarea>
-     <button type="button" id="buyAnalyzeText">Organizar productos</button>
-    </div>
-   </article>
-   <article class="buy-card">
-    <h3>Datos de la boleta</h3>
-    <p class="buy-note">Puedes dictar cada producto o seguir usando una boleta en PDF/fotografía.</p>
-    <div class="buy-work-card" style="margin:10px 0">
-     <strong>Registro por voz</strong>
-     <p class="buy-note">Di los datos con este orden: “cantidad dos, producto Chemer, precio total doce soles”. Revisa la fila antes de guardarla.</p>
-     <div class="buy-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-      <button type="button" id="buyVoiceStart">🎙️ Dictar producto</button>
-      <button type="button" class="secondary" id="buyVoiceStop" disabled>Detener</button>
-     </div>
-     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Micrófono listo. El navegador solicitará permiso la primera vez.</p>
-     <p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
-    </div>
-    <div id="buyParsedReview" class="buy-stat">
-     <strong>Esperando documento</strong>
-     <p class="buy-note">Adjunta una fotografía para mostrar aquí su lectura y el detalle de productos.</p>
+     <textarea id="buyOcrText"></textarea><button type="button" id="buyAnalyzeText">Organizar productos</button>
     </div>
    </article>
   </div>
@@ -1487,15 +1476,15 @@ function buySpeechNumber(value){
  return NaN;
 }
 function parseBuyVoiceLine(transcript){
- const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[;.!?]/g,',');
- const qtyMatch=t.match(/cantidad\s+([^,]+?)(?=,|\s+producto\s+)/);
- const descMatch=t.match(/producto\s+(.+?)(?=,\s*(?:precio|total)\s+total|,\s*total\s+|$)/);
- const amountMatch=t.match(/(?:precio\s+total|total)\s+(.+?)(?:\s+sol(?:es)?\b|\s+pen\b|$)/);
+ const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[;.!?]/g,',').replace(/\s*,\s*/g,' , ').replace(/\s+/g,' ').trim();
+ const qtyMatch=t.match(/cantidad\s+(.+?)(?=\s*,?\s*producto\s+)/);
+ const descMatch=t.match(/producto\s+(.+?)(?=\s*,?\s*(?:precio\s+total|total)\s+)/);
+ const amountMatch=t.match(/(?:precio\s+total|total)\s+(.+?)\s*(?:sol(?:es)?\b|pen\b|$)/);
  if(!qtyMatch||!descMatch||!amountMatch)return null;
- const quantity=buySpeechNumber(qtyMatch[1].replace(/\b(unidades?|uds?)\b/g,'').trim());
+ const quantity=buySpeechNumber(qtyMatch[1].replace(/\b(unidades?|uds?)\b/g,'').replace(/,/g,' ').trim());
  const amountText=amountMatch[1].trim();let total=buySpeechNumber(amountText);
  if(!Number.isFinite(total)){const decimal=amountText.match(/^(.+?)\s+con\s+(.+)$/);if(decimal){const whole=buySpeechNumber(decimal[1]),cents=buySpeechNumber(decimal[2]);if(Number.isFinite(whole)&&Number.isFinite(cents))total=whole+cents/100}}
- const description=descMatch[1].replace(/\s+/g,' ').trim();
+ const description=descMatch[1].replace(/\s*,\s*/g,' ').replace(/\s+/g,' ').trim();
  if(!(quantity>0)||!(total>0)||!description)return null;
  return {description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,amountNeedsReview:false,reviewReason:'Dictado por voz; verifica contra la boleta.',rawText:transcript,rawLines:[transcript],productId:null};
 }
@@ -1504,6 +1493,10 @@ $('buyVoiceStart')?.addEventListener('click',()=>{
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){$('buyVoiceStatus').textContent='Este navegador no ofrece dictado por voz. Puedes completar la tabla manualmente o usar PDF/fotografía.';return}
  if(!$('buySupplier')?.value){$('buyVoiceStatus').textContent='Primero selecciona el proveedor.';return}
+ if(!window.__buyReceiptRows?.length){
+  renderBuyReceiptReview([],window.__buyCatalog||[]);
+  $('buyParsedReview').scrollIntoView?.({behavior:'smooth',block:'nearest'});
+ }
  if(!window.__buyCatalog){
   $('buyVoiceStatus').textContent='Preparando catálogo…';
   db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000).then(({data,error})=>{
