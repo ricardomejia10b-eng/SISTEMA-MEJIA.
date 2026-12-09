@@ -729,8 +729,8 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
      <p class="buy-note">Primero dicta todos los nombres de productos, uno por uno. Después pasa a cantidades en el mismo orden y finalmente a los precios totales.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
       <button type="button" id="buyGuidedMic">🎙️ Dictar producto</button>
-      <button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades →</button>
-      <button type="button" class="secondary" id="buyGuidedFinish" disabled>Finalizar y revisar</button>
+      <button type="button" class="secondary" id="buyGuidedNext">Pasar a cantidades →</button>
+      <button type="button" class="secondary" id="buyGuidedFinish">Finalizar y revisar</button>
      </div>
      <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Dicta un nombre por vez; cada uno creará una fila.</p>
      <div class="buy-actions" style="display:none">
@@ -1531,13 +1531,19 @@ function parseBuyVoiceLine(transcript){
 }
 let buyGuidedStage='products',buyGuidedIndex=0;
 function updateBuyGuidedUI(){
- const rows=window.__buyReceiptRows||[],mic=$('buyGuidedMic'),next=$('buyGuidedNext'),finish=$('buyGuidedFinish'),label=$('buyGuidedStage');
+ const mic=$('buyGuidedMic'),next=$('buyGuidedNext'),finish=$('buyGuidedFinish'),label=$('buyGuidedStage');
  if(!mic||!next||!finish||!label)return;
  const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
- next.disabled=buyGuidedStage==='prices'||!rows.length;next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
- finish.disabled=buyGuidedStage!=='prices'||!rows.length;
+ next.disabled=false;finish.disabled=false;
+ next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
+updateBuyGuidedUI();
+$('buySupplier')?.addEventListener('change',()=>{
+ buyGuidedStage='products';buyGuidedIndex=0;window.__buyReceiptRows=[];
+ renderBuyReceiptReview([],window.__buyCatalog||[]);updateBuyGuidedUI();
+ $('buyVoiceStatus').textContent='Proveedor seleccionado. Comienza dictando el primer producto.';
+});
 $('buyGuidedNext')?.addEventListener('click',()=>{
  const rows=window.__buyReceiptRows||[];
  if(!rows.length){$('buyVoiceStatus').textContent='Primero dicta al menos un producto.';return}
