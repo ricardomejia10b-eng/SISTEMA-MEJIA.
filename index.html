@@ -1254,13 +1254,16 @@ function rectifyBuyReceiptWithOpenCv(canvas){
  finally{src?.delete();gray?.delete();blur?.delete();edges?.delete();contours?.delete();hierarchy?.delete()}
 }
 async function prepareBuyReceiptImage(file,scale=2){
- const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas'),ratio=Math.min(scale,2600/Math.max(bitmap.width,bitmap.height));
- canvas.width=Math.round(bitmap.width*ratio);canvas.height=Math.round(bitmap.height*ratio);
- const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
- let corrected=canvas;try{await loadBuyOpenCv();corrected=rectifyBuyReceiptWithOpenCv(canvas)}catch(e){console.info(e.message)}
- const c=corrected.getContext('2d',{willReadFrequently:true}),image=c.getImageData(0,0,corrected.width,corrected.height),d=image.data;
- for(let i=0;i<d.length;i+=4){const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=Math.max(0,Math.min(255,(gray-128)*1.65+128));d[i]=d[i+1]=d[i+2]=v}
- c.putImageData(image,0,0);return corrected;
+ $('buyOcrStatus').textContent='Abriendo fotografía y optimizando imagen…';
+ const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas'),ratio=Math.min(scale,2200/Math.max(bitmap.width,bitmap.height));
+ canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('El navegador no pudo preparar la fotografía. Prueba con una imagen JPG.');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ // No esperar a descargar OpenCV: la corrección avanzada era un cuello de botella
+ // y el OCR debe poder continuar incluso sin esa librería externa.
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height),d=image.data;
+ for(let i=0;i<d.length;i+=4){const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2],v=Math.max(0,Math.min(255,(gray-128)*1.45+128));d[i]=d[i+1]=d[i+2]=v}
+ ctx.putImageData(image,0,0);return canvas;
 }
 function flattenBuyOcrWords(data){
  const out=[];
@@ -1358,15 +1361,17 @@ async function runBuyReceiptAI(){
     }
    }
   }else{
-   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Formato no compatible. Usa JPG, PNG, WEBP o PDF.');
+   const imageType=file.type||(/\.(jpe?g)$/i.test(file.name)?'image/jpeg':/\.png$/i.test(file.name)?'image/png':/\.webp$/i.test(file.name)?'image/webp':'');
+   if(!['image/jpeg','image/png','image/webp'].includes(imageType))throw new Error('Formato no compatible ('+(file.type||'tipo no identificado')+'). Usa JPG, PNG o WEBP.');
    if(!window.Tesseract?.recognize)throw new Error('No se pudo cargar el lector local. Recarga la página e inténtalo nuevamente.');
    if(window.__buyReceiptImageUrl)URL.revokeObjectURL(window.__buyReceiptImageUrl);
    window.__buyReceiptImageUrl=URL.createObjectURL(file);
    $('buyOcrStatus').textContent='Preparando imagen para lectura…';
    const canvas=await prepareBuyReceiptImage(file,2);
-   const result=await recognizeBuyReceiptWithLimit(canvas,{mode:6,statusLabel:'Reconociendo boleta',timeoutMs:120000});
-   rows=parseBuyReceiptWords(flattenBuyOcrWords(result?.data||{}));
+   const result=await recognizeBuyReceiptWithLimit(canvas,{mode:11,statusLabel:'Reconociendo boleta',timeoutMs:120000});
    fullText=String(result?.data?.text||'');
+   rows=parseBuyReceiptWords(flattenBuyOcrWords(result?.data||{}));
+   if(!rows.length&&fullText.trim())rows=parseBuyReceiptPdfText(fullText);
   }
   if(!fullText.trim())throw new Error('No se pudo extraer texto del documento. Verifica la calidad o vuelve a escanearlo.');
   $('buyOcrText').value=fullText;
@@ -1392,13 +1397,23 @@ function parseBuyReceiptLines(raw){return parseBuyReceiptPdfText(raw)}
 function parseBuyReceiptPdfText(raw){
  const lines=String(raw||'').split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),out=[];
  for(const line of lines){
-  if(/\b(subtotal|total a pagar|igv|op gravada|vuelto|efectivo|descuento)\b/i.test(line))continue;
-  const tokens=line.split(' ').filter(Boolean),qtyIndex=tokens.findIndex(t=>/^\d{1,4}$/.test(t));
-  if(qtyIndex<0)continue;
-  const quantity=Number(tokens[qtyIndex]);if(!(quantity>0))continue;
-  const description=tokens.filter((t,i)=>i!==qtyIndex&&!/^S\/?$|^PEN$|^S\/\.$|^\d+(?:[.,]\d+)?$|^[.,]$/.test(t)).join(' ').trim();
+  if(/\b(subtotal|total a pagar|igv|op gravada|vuelto|efectivo|descuento|importe total)\b/i.test(line))continue;
+  const tokens=line.split(' ').filter(Boolean);
+  const candidates=[];
+  tokens.forEach((t,i)=>{
+   const clean=t.replace(/[()]/g,'');
+   if(/^\d{1,3}(?:[.,]\d+)?$/.test(clean)){
+    const n=Number(clean.replace(',','.'));
+    if(n>0&&n<10000)candidates.push({i,n,token:t});
+   }
+  });
+  if(!candidates.length)continue;
+  // No tomar automáticamente el primer número: puede ser parte del nombre,
+  // código, presentación o importe. La fila queda marcada para revisión.
+  const candidate=candidates.find(c=>c.n<=999&&Number.isInteger(c.n))||candidates[0];
+  const description=tokens.filter((t,i)=>i!==candidate.i&&!/^S\/?$|^PEN$|^S\/$|^\d+(?:[.,]\d+)?$|^[.,]$/.test(t)).join(' ').trim();
   if(!description||/^(total|subtotal|igv|descuento|vuelto|efectivo|importe)$/i.test(description))continue;
-  out.push({description,quantity,total:null,unitCost:null,quantityNeedsReview:false,amountNeedsReview:true,reviewReason:'Ingresa manualmente el precio total de esta línea.',rawText:line,rawLines:[line],productId:null});
+  out.push({description,quantity:candidate.n,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,reviewReason:'Confirma la cantidad: el PDF no permitió identificar con seguridad la columna de unidades.',rawText:line,rawLines:[line],productId:null});
  }
  return out;
 }
