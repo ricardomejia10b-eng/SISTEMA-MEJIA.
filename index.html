@@ -725,11 +725,16 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
     <label for="buySupplier">Proveedor</label>
     <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
     <div class="buy-work-card" style="margin:12px 0">
-     <strong>Dictado independiente por columna</strong>
-     <p class="buy-note">Cada fila tiene su propio micrófono: dicta solamente el nombre del producto, después la cantidad y luego el precio total. Así cada dato entra directamente en su casilla.</p>
-     <div class="buy-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-      <button type="button" id="buyVoiceStart">🎙️ Iniciar micrófono</button>
-      <button type="button" class="secondary" id="buyVoiceStop" disabled>Detener</button>
+     <strong>Registro guiado por voz</strong>
+     <p class="buy-note">Primero dicta todos los nombres de productos, uno por uno. Después pasa a cantidades en el mismo orden y finalmente a los precios totales.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <button type="button" id="buyGuidedMic">🎙️ Dictar producto</button>
+      <button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades →</button>
+      <button type="button" class="secondary" id="buyGuidedFinish" disabled>Finalizar y revisar</button>
+     </div>
+     <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Dicta un nombre por vez; cada uno creará una fila.</p>
+     <div class="buy-actions" style="display:none">
+      <button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button>
      </div>
      <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Selecciona el proveedor y pulsa el micrófono para comenzar.</p>
      <p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
@@ -1524,6 +1529,73 @@ function parseBuyVoiceLine(transcript){
  const validQty=Number.isFinite(quantity)&&quantity>0,validTotal=Number.isFinite(total)&&total>0;
  return {description:description||original,quantity:validQty?quantity:null,total:validTotal?total:null,unitCost:validQty&&validTotal?total/quantity:null,quantityNeedsReview:!validQty,amountNeedsReview:!validTotal,reviewReason:'Verifica los datos reconocidos por voz antes de guardar.',rawText:original,rawLines:[original],productId:null};
 }
+let buyGuidedStage='products',buyGuidedIndex=0;
+function updateBuyGuidedUI(){
+ const rows=window.__buyReceiptRows||[],mic=$('buyGuidedMic'),next=$('buyGuidedNext'),finish=$('buyGuidedFinish'),label=$('buyGuidedStage');
+ if(!mic||!next||!finish||!label)return;
+ const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
+ label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
+ next.disabled=buyGuidedStage==='prices'||!rows.length;next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
+ finish.disabled=buyGuidedStage!=='prices'||!rows.length;
+}
+$('buyGuidedNext')?.addEventListener('click',()=>{
+ const rows=window.__buyReceiptRows||[];
+ if(!rows.length){$('buyVoiceStatus').textContent='Primero dicta al menos un producto.';return}
+ if(buyGuidedStage==='products'){buyGuidedStage='quantities';buyGuidedIndex=0}
+ else if(buyGuidedStage==='quantities'){
+  if(rows.some(r=>!(Number(r.quantity)>0))){$('buyVoiceStatus').textContent='Faltan cantidades. Completa todas antes de pasar a precios.';return}
+  buyGuidedStage='prices';buyGuidedIndex=0;
+ }
+ updateBuyGuidedUI();$('buyVoiceStatus').textContent='Etapa actualizada. Continúa con el micrófono.';
+});
+$('buyGuidedFinish')?.addEventListener('click',()=>{
+ const rows=window.__buyReceiptRows||[];
+ if(rows.some(r=>!r.description?.trim()||!(Number(r.quantity)>0)||!(Number(r.total)>0))){$('buyVoiceStatus').textContent='Faltan datos. Completa todas las cantidades y precios.';return}
+ rows.forEach(r=>{r.unitCost=Number(r.total)/Number(r.quantity);r.quantityNeedsReview=false;r.amountNeedsReview=false;r.reviewReason='Dictado por etapas; revisar antes de guardar.'});
+ renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+ $('buyVoiceStatus').textContent='Registro completo. Revisa cada producto y su vinculación con el catálogo antes de guardar.';
+ $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
+});
+$('buyGuidedMic')?.addEventListener('click',()=>{
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){$('buyVoiceStatus').textContent='Este navegador no ofrece dictado por voz.';return}
+ if(!$('buySupplier')?.value){$('buyVoiceStatus').textContent='Primero selecciona el proveedor.';return}
+ const listen=()=>{
+  const rec=new Speech();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
+  $('buyGuidedMic').disabled=true;$('buyVoiceStatus').textContent='Escuchando…';
+  rec.onresult=ev=>{
+   const spoken=ev.results?.[0]?.[0]?.transcript?.trim()||'';if(!spoken)return;
+   const rows=window.__buyReceiptRows||[];
+   if(buyGuidedStage==='products'){
+    rows.push({description:spoken,quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,rawText:spoken,rawLines:[spoken],productId:null});
+    renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+    $('buyVoiceStatus').textContent='Producto agregado: '+spoken+'. Dicta el siguiente o pasa a cantidades.';
+   }else{
+    const field=buyGuidedStage==='quantities'?'quantity':'total',cleaned=spoken.toLowerCase().replace(/\s+sol(?:es)?$/,'').trim();
+    const value=buySpeechNumber(cleaned);
+    if(!Number.isFinite(value)||value<=0){$('buyVoiceStatus').textContent='No reconocí un número válido. Repite solo el número.';return}
+    const index=rows.findIndex((r,i)=>i>=buyGuidedIndex&&(field==='quantity'?!(Number(r.quantity)>0):!(Number(r.total)>0)));
+    if(index<0){$('buyVoiceStatus').textContent='Ya completaste todos los datos de esta etapa.';return}
+    rows[index][field]=value;rows[index].quantityNeedsReview=!(Number(rows[index].quantity)>0);rows[index].amountNeedsReview=!(Number(rows[index].total)>0);
+    rows[index].unitCost=Number(rows[index].quantity)>0&&Number(rows[index].total)>0?Number(rows[index].total)/Number(rows[index].quantity):null;
+    buyGuidedIndex=index+1;renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+    $('buyVoiceStatus').textContent=(field==='quantity'?'Cantidad':'Precio total')+' asignado a '+rows[index].description+'. Continúa con el siguiente.';
+   }
+   $('buyVoiceTranscript').textContent='Reconocido: '+spoken;updateBuyGuidedUI();
+  };
+  rec.onerror=ev=>{$('buyVoiceStatus').textContent='No se pudo reconocer el dato: '+ev.error};
+  rec.onend=()=>{$('buyGuidedMic').disabled=false};
+  try{rec.start()}catch(err){$('buyGuidedMic').disabled=false;$('buyVoiceStatus').textContent=err.message}
+ };
+ if(!window.__buyCatalog){
+  $('buyVoiceStatus').textContent='Cargando catálogo…';
+  db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000).then(({data,error})=>{
+   if(error){$('buyVoiceStatus').textContent='No se pudo cargar catálogo: '+error.message;return}
+   window.__buyCatalog=data||[];listen();
+  });
+ }else listen();
+});
+
 let buySpeechRecognition=null;
 $('buyVoiceStart')?.addEventListener('click',()=>{
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
