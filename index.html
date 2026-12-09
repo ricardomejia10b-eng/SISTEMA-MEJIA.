@@ -725,8 +725,8 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
     <label for="buySupplier">Proveedor</label>
     <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
     <div class="buy-work-card" style="margin:12px 0">
-     <strong>Dictado de productos</strong>
-     <p class="buy-note">Pulsa el micrófono y dicta: “cantidad dos, producto Chemer, precio total doce soles”. Se añadirá una fila por producto y podrás corregirla.</p>
+     <strong>Dictado independiente por columna</strong>
+     <p class="buy-note">Cada fila tiene su propio micrófono: dicta solamente el nombre del producto, después la cantidad y luego el precio total. Así cada dato entra directamente en su casilla.</p>
      <div class="buy-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
       <button type="button" id="buyVoiceStart">🎙️ Iniciar micrófono</button>
       <button type="button" class="secondary" id="buyVoiceStop" disabled>Detener</button>
@@ -736,7 +736,7 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
     </div>
     <div id="buyParsedReview" class="buy-stat">
      <strong>Tabla de productos</strong>
-     <p class="buy-note">La tabla aparecerá aquí. Cada producto dictado se agregará como una nueva fila.</p>
+     <p class="buy-note">Agrega una fila y utiliza el micrófono de cada columna para completar los datos por separado.</p>
     </div>
     <div class="hidden">
      <input id="buyFile" type="file" accept="application/pdf,image/*">
@@ -1427,11 +1427,11 @@ function renderBuyReceiptReview(rows,catalog){
  const imagePreview=window.__buyReceiptImageUrl?'<img src="'+window.__buyReceiptImageUrl+'" alt="Fotografía original de la boleta" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin:10px auto;border-radius:8px">':'';
  box.innerHTML='<strong>Lectura de la boleta · '+rows.length+' líneas candidatas</strong><p class="buy-note">La descripción OCR se conserva como aparece reconocida. Las cantidades ausentes no se completan automáticamente. Contrasta cada fila con la fotografía original antes de guardar.</p>'+imagePreview+
  (mismatch?'<p class="buy-note" style="color:#b45309"><strong>Atención:</strong> la suma de líneas ('+money(totalRead)+') no coincide con el total de boleta ('+money(documentTotal)+').</p>':'')+
- '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Descripción leída</th><th>Cantidad</th><th>Precio total de boleta</th><th>Costo unitario calculado</th><th>Costo anterior</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
+ '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Producto · micrófono</th><th>Cantidad · micrófono</th><th>Precio total · micrófono</th><th>Costo unitario calculado</th><th>Costo anterior</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
  rows.map((x,i)=>'<tr>'+
- '<td><input data-buy-row="'+i+'" data-buy-field="description" value="'+esc(x.description)+'" aria-label="Descripción original leída" style="min-width:190px;width:100%"><small class="buy-note">Texto OCR: '+esc(x.rawText||x.description)+'</small></td>'+
- '<td><input type="number" min="0.001" step="0.001" data-buy-row="'+i+'" data-buy-field="quantity" value="'+(x.quantity??'')+'" aria-label="Cantidad" style="width:85px"></td>'+
- '<td><input type="number" min="0.01" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(x.total===null||x.total===undefined?'':Number(x.total).toFixed(2))+'" aria-label="Precio total de boleta" placeholder="S/ 0.00" style="width:110px"></td>'+
+ '<td><div style="display:flex;gap:4px"><input data-buy-row="'+i+'" data-buy-field="description" value="'+esc(x.description)+'" aria-label="Producto" placeholder="Nombre del producto" style="min-width:125px;width:100%"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="description">🎙️</button></div></td>'+
+ '<td><div style="display:flex;gap:4px"><input type="number" min="0.001" step="0.001" data-buy-row="'+i+'" data-buy-field="quantity" value="'+(x.quantity??'')+'" aria-label="Cantidad" style="width:75px"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="quantity">🎙️</button></div></td>'+
+ '<td><div style="display:flex;gap:4px"><input type="number" min="0.01" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(x.total===null||x.total===undefined?'':Number(x.total).toFixed(2))+'" aria-label="Precio total de boleta" placeholder="S/ 0.00" style="width:85px"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="total">🎙️</button></div></td>'+
  '<td>S/ <span data-buy-unit="'+i+'">'+(x.unitCost===null||x.unitCost===undefined?'Por calcular':Number(x.unitCost).toFixed(4))+'</span></td>'+
  '<td><span data-buy-previous="'+i+'">Vincula un producto</span></td>'+
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
@@ -1447,6 +1447,32 @@ function renderBuyReceiptReview(rows,catalog){
   const unit=box.querySelector('[data-buy-unit="'+i+'"]');if(unit)unit.textContent=row.unitCost===null?'Por confirmar':row.unitCost.toFixed(4);
   const review=box.querySelector('[data-buy-review="'+i+'"]');if(review)review.textContent=row.quantityNeedsReview?'Cantidad por confirmar':'Verificar con foto';
  };
+ box.querySelectorAll('[data-buy-mic]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+   if(!Speech){$('buyVoiceStatus').textContent='Dictado por campo no disponible en este navegador.';return}
+   const i=Number(btn.dataset.buyMic),field=btn.dataset.buyMicField;
+   const rec=new Speech();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
+   btn.disabled=true;$('buyVoiceStatus').textContent=field==='description'?'Di solamente el nombre del producto.':field==='quantity'?'Di solamente la cantidad.':'Di solamente el precio total de la línea.';
+   rec.onresult=ev=>{
+    const spoken=ev.results?.[0]?.[0]?.transcript?.trim()||'';
+    let value=spoken;
+    if(field!=='description'){
+     const normalized=spoken.toLowerCase().replace(/ soles?$| pen$/,'').trim();
+     const n=buySpeechNumber(normalized);
+     value=Number.isFinite(n)?String(n):(/^\d+(?:[.,]\d+)?$/.test(normalized)?normalized.replace(',','.'): '');
+     if(!value){$('buyVoiceStatus').textContent='No reconocí un número claro. Repite solo la cantidad o el importe.';return}
+    }
+    const input=box.querySelector('[data-buy-row="'+i+'"][data-buy-field="'+field+'"]');
+    if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
+    $('buyVoiceTranscript').textContent='Reconocido: '+spoken;
+    $('buyVoiceStatus').textContent='Dato colocado en '+(field==='description'?'producto':field==='quantity'?'cantidad':'precio total')+'. Verifica la casilla.';
+   };
+   rec.onerror=ev=>{$('buyVoiceStatus').textContent='Error al dictar ese campo: '+ev.error};
+   rec.onend=()=>{btn.disabled=false};
+   try{rec.start()}catch(err){btn.disabled=false;$('buyVoiceStatus').textContent=err.message}
+  });
+ });
  box.querySelectorAll('[data-buy-row]').forEach(el=>{
   const i=Number(el.dataset.buyRow),field=el.dataset.buyField;
   el.addEventListener(field==='productId'?'change':'input',()=>{
