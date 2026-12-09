@@ -743,7 +743,17 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
    </article>
    <article class="buy-card">
     <h3>Datos de la boleta</h3>
-    <p class="buy-note">Aquí aparecerán el número, la fecha, el total y los productos reconocidos.</p>
+    <p class="buy-note">Puedes dictar cada producto o seguir usando una boleta en PDF/fotografía.</p>
+    <div class="buy-work-card" style="margin:10px 0">
+     <strong>Registro por voz</strong>
+     <p class="buy-note">Di los datos con este orden: “cantidad dos, producto Chemer, precio total doce soles”. Revisa la fila antes de guardarla.</p>
+     <div class="buy-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <button type="button" id="buyVoiceStart">🎙️ Dictar producto</button>
+      <button type="button" class="secondary" id="buyVoiceStop" disabled>Detener</button>
+     </div>
+     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Micrófono listo. El navegador solicitará permiso la primera vez.</p>
+     <p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
+    </div>
     <div id="buyParsedReview" class="buy-stat">
      <strong>Esperando documento</strong>
      <p class="buy-note">Adjunta una fotografía para mostrar aquí su lectura y el detalle de productos.</p>
@@ -1466,6 +1476,67 @@ function renderBuyReceiptReview(rows,catalog){
  $('buyAddManualRow')?.addEventListener('click',()=>{const current=window.__buyReceiptRows||[];current.push({description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,rawText:'Ingreso manual',rawLines:[],productId:null});renderBuyReceiptReview(current,window.__buyCatalog||catalog||[]);});
  $('buySavePending')?.addEventListener('click',saveBuyReceiptPending);
 }
+// Dictado local del navegador: no utiliza servicios externos ni escribe en inventario.
+function buySpeechNumber(value){
+ const raw=String(value||'').trim().toLowerCase().replace(/\\s+/g,' ');
+ if(/^\\d+(?:[.,]\\d+)?$/.test(raw))return Number(raw.replace(',','.'));
+ const units={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100};
+ if(units[raw]!==undefined)return units[raw];
+ const parts=raw.split(/\\s+y\\s+|\\s+/).filter(Boolean);
+ if(parts.length===2&&units[parts[0]]!==undefined&&units[parts[1]]!==undefined)return units[parts[0]]+units[parts[1]];
+ return NaN;
+}
+function parseBuyVoiceLine(transcript){
+ const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[;.!?]/g,',');
+ const qtyMatch=t.match(/cantidad\\s+([^,]+?)(?=,|\\s+producto\\s+)/);
+ const descMatch=t.match(/producto\\s+(.+?)(?=,\\s*(?:precio|total)\\s+total|,\\s*total\\s+|$)/);
+ const amountMatch=t.match(/(?:precio\\s+total|total)\\s+(.+?)(?:\\s+sol(?:es)?\\b|\\s+pen\\b|$)/);
+ if(!qtyMatch||!descMatch||!amountMatch)return null;
+ const quantity=buySpeechNumber(qtyMatch[1].replace(/\\b(unidades?|uds?)\\b/g,'').trim());
+ const amountText=amountMatch[1].trim();let total=buySpeechNumber(amountText);
+ if(!Number.isFinite(total)){const decimal=amountText.match(/^(.+?)\\s+con\\s+(.+)$/);if(decimal){const whole=buySpeechNumber(decimal[1]),cents=buySpeechNumber(decimal[2]);if(Number.isFinite(whole)&&Number.isFinite(cents))total=whole+cents/100}}
+ const description=descMatch[1].replace(/\\s+/g,' ').trim();
+ if(!(quantity>0)||!(total>0)||!description)return null;
+ return {description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,amountNeedsReview:false,reviewReason:'Dictado por voz; verifica contra la boleta.',rawText:transcript,rawLines:[transcript],productId:null};
+}
+let buySpeechRecognition=null;
+$('buyVoiceStart')?.addEventListener('click',()=>{
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){$('buyVoiceStatus').textContent='Este navegador no ofrece dictado por voz. Puedes completar la tabla manualmente o usar PDF/fotografía.';return}
+ if(!$('buySupplier')?.value){$('buyVoiceStatus').textContent='Primero selecciona el proveedor.';return}
+ if(!window.__buyCatalog){
+  $('buyVoiceStatus').textContent='Preparando catálogo…';
+  db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000).then(({data,error})=>{
+   if(error){$('buyVoiceStatus').textContent='No se pudo cargar el catálogo: '+error.message;return}
+   window.__buyCatalog=data||[];startBuySpeechRecognition(Speech);
+  });
+  return;
+ }
+ startBuySpeechRecognition(Speech);
+});
+function startBuySpeechRecognition(Speech){
+ try{
+  buySpeechRecognition=new Speech();buySpeechRecognition.lang='es-PE';buySpeechRecognition.continuous=false;buySpeechRecognition.interimResults=true;
+  $('buyVoiceStart').disabled=true;$('buyVoiceStop').disabled=false;$('buyVoiceStatus').textContent='Escuchando… di cantidad, producto y precio total.';
+  buySpeechRecognition.onresult=e=>{
+   let finalText='',interim='';
+   for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}
+   $('buyVoiceTranscript').textContent='Reconociendo: '+(finalText||interim);
+   if(finalText){
+    $('buyVoiceTranscript').textContent='Escuché: '+finalText;
+    const row=parseBuyVoiceLine(finalText);
+    if(!row){$('buyVoiceStatus').textContent='No pude separar con seguridad los tres datos. Repite usando: cantidad dos, producto Chemer, precio total doce soles.';return}
+    const rows=window.__buyReceiptRows||[];rows.push(row);renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+    $('buyVoiceStatus').textContent='Producto añadido a la tabla. Verifica la descripción, cantidad e importe.';
+   }
+  };
+  buySpeechRecognition.onerror=e=>{$('buyVoiceStatus').textContent=e.error==='not-allowed'?'Permite el uso del micrófono en el navegador.':'No se pudo completar el dictado ('+e.error+'). Puedes intentarlo otra vez.'};
+  buySpeechRecognition.onend=()=>{$('buyVoiceStart').disabled=false;$('buyVoiceStop').disabled=true};
+  buySpeechRecognition.start();
+ }catch(err){$('buyVoiceStatus').textContent='No se pudo iniciar el micrófono: '+(err.message||err);$('buyVoiceStart').disabled=false;$('buyVoiceStop').disabled=true}
+}
+$('buyVoiceStop')?.addEventListener('click',()=>buySpeechRecognition?.stop());
+
 async function saveBuyReceiptPending(){
  const btn=$('buySavePending');if(!btn)return;
  if(role!=='admin'&&role!=='vendedor'){notice('globalMsg','Tu perfil no puede registrar boletas.','notice danger');return}
