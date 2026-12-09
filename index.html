@@ -1476,17 +1476,27 @@ function buySpeechNumber(value){
  return NaN;
 }
 function parseBuyVoiceLine(transcript){
- const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[;.!?]/g,',').replace(/\s*,\s*/g,' , ').replace(/\s+/g,' ').trim();
- const qtyMatch=t.match(/cantidad\s+(.+?)(?=\s*,?\s*producto\s+)/);
- const descMatch=t.match(/producto\s+(.+?)(?=\s*,?\s*(?:precio\s+total|total)\s+)/);
- const amountMatch=t.match(/(?:precio\s+total|total)\s+(.+?)\s*(?:sol(?:es)?\b|pen\b|$)/);
- if(!qtyMatch||!descMatch||!amountMatch)return null;
- const quantity=buySpeechNumber(qtyMatch[1].replace(/\b(unidades?|uds?)\b/g,'').replace(/,/g,' ').trim());
- const amountText=amountMatch[1].trim();let total=buySpeechNumber(amountText);
- if(!Number.isFinite(total)){const decimal=amountText.match(/^(.+?)\s+con\s+(.+)$/);if(decimal){const whole=buySpeechNumber(decimal[1]),cents=buySpeechNumber(decimal[2]);if(Number.isFinite(whole)&&Number.isFinite(cents))total=whole+cents/100}}
- const description=descMatch[1].replace(/\s*,\s*/g,' ').replace(/\s+/g,' ').trim();
- if(!(quantity>0)||!(total>0)||!description)return null;
- return {description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,amountNeedsReview:false,reviewReason:'Dictado por voz; verifica contra la boleta.',rawText:transcript,rawLines:[transcript],productId:null};
+ const original=String(transcript||'').trim();
+ const t=original.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[;.!?]/g,' ').replace(/\s+/g,' ').trim();
+ const words={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100};
+ const number=s=>{s=String(s||'').trim().replace(/ soles?$| pen$/,'').trim();if(/^\d+(?:[.,]\d+)?$/.test(s))return Number(s.replace(',','.'));if(words[s]!==undefined)return words[s];const p=s.split(/\s+y\s+|\s+/).filter(Boolean);if(p.length===2&&words[p[0]]!==undefined&&words[p[1]]!==undefined)return words[p[0]]+words[p[1]];return NaN};
+ let quantity=NaN,total=NaN,description='';
+ const q=t.match(/(?:cantidad\s+)?(\d+(?:[.,]\d+)?|uno|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)(?:\s+unidades?)?\s+(?:producto\s+)?(.+)/);
+ const explicitQty=t.match(/cantidad\s+([a-z0-9., ]+?)(?=\s+producto\s+|$)/);
+ const amount=t.match(/(?:precio\s+total|precio|total)\s+(\d+(?:[.,]\d+)?|[a-z ]+?)(?=\s*(?:sol(?:es)?|pen)?$)/);
+ const trailing=t.match(/(.+?)\s+(\d+(?:[.,]\d+)?|uno|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\s+sol(?:es)?$/);
+ if(explicitQty){quantity=number(explicitQty[1]);}
+ else if(q){quantity=number(q[1]);}
+ if(amount)total=number(amount[1]);
+ else if(trailing)total=number(trailing[2]);
+ if(explicitQty){
+  const dm=t.match(/producto\s+(.+?)(?=\s+(?:precio\s+total|precio|total)\s+|$)/);
+  if(dm)description=dm[1].trim();
+ }else if(q){description=q[2].replace(/^producto\s+/,'').replace(/\s+(?:precio\s+total|precio|total)\s+.+$/,'').trim();}
+ if(!description&&trailing)description=trailing[1].replace(/^(?:cantidad\s+)?(?:\d+|uno|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\s+/,'').trim();
+ if(!description)description=t.replace(/^(?:cantidad\s+)?(?:producto\s+)?/,'').replace(/\s+(?:precio\s+total|precio|total)\s+.+$/,'').replace(/\s+\d+(?:[.,]\d+)?\s+sol(?:es)?$/,'').trim();
+ const validQty=Number.isFinite(quantity)&&quantity>0,validTotal=Number.isFinite(total)&&total>0;
+ return {description:description||original,quantity:validQty?quantity:null,total:validTotal?total:null,unitCost:validQty&&validTotal?total/quantity:null,quantityNeedsReview:!validQty,amountNeedsReview:!validTotal,reviewReason:'Verifica los datos reconocidos por voz antes de guardar.',rawText:original,rawLines:[original],productId:null};
 }
 let buySpeechRecognition=null;
 $('buyVoiceStart')?.addEventListener('click',()=>{
@@ -1518,9 +1528,14 @@ function startBuySpeechRecognition(Speech){
    if(finalText){
     $('buyVoiceTranscript').textContent='Escuché: '+finalText;
     const row=parseBuyVoiceLine(finalText);
-    if(!row){$('buyVoiceStatus').textContent='No pude separar con seguridad los tres datos. Repite usando: cantidad dos, producto Chemer, precio total doce soles.';return}
-    const rows=window.__buyReceiptRows||[];rows.push(row);renderBuyReceiptReview(rows,window.__buyCatalog||[]);
-    $('buyVoiceStatus').textContent='Producto añadido a la tabla. Verifica la descripción, cantidad e importe.';
+    const rows=window.__buyReceiptRows||[];rows.push(row);
+    try{
+     renderBuyReceiptReview(rows,window.__buyCatalog||[]);
+     $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
+     $('buyVoiceStatus').textContent=row.quantityNeedsReview||row.amountNeedsReview?'Agregué el dictado a la tabla. Completa o corrige los campos que faltan.':'Producto añadido a la tabla. Verifica la descripción, cantidad e importe.';
+    }catch(renderError){
+     $('buyVoiceStatus').textContent='Reconocí el dictado, pero hubo un problema al dibujar la tabla: '+(renderError.message||renderError);
+    }
    }
   };
   buySpeechRecognition.onerror=e=>{$('buyVoiceStatus').textContent=e.error==='not-allowed'?'Permite el uso del micrófono en el navegador.':'No se pudo completar el dictado ('+e.error+'). Puedes intentarlo otra vez.'};
