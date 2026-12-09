@@ -1478,24 +1478,24 @@ function renderBuyReceiptReview(rows,catalog){
 }
 // Dictado local del navegador: no utiliza servicios externos ni escribe en inventario.
 function buySpeechNumber(value){
- const raw=String(value||'').trim().toLowerCase().replace(/\\s+/g,' ');
- if(/^\\d+(?:[.,]\\d+)?$/.test(raw))return Number(raw.replace(',','.'));
+ const raw=String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+ if(/^\d+(?:[.,]\d+)?$/.test(raw))return Number(raw.replace(',','.'));
  const units={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100};
  if(units[raw]!==undefined)return units[raw];
- const parts=raw.split(/\\s+y\\s+|\\s+/).filter(Boolean);
+ const parts=raw.split(/\s+y\s+|\s+/).filter(Boolean);
  if(parts.length===2&&units[parts[0]]!==undefined&&units[parts[1]]!==undefined)return units[parts[0]]+units[parts[1]];
  return NaN;
 }
 function parseBuyVoiceLine(transcript){
- const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[;.!?]/g,',');
- const qtyMatch=t.match(/cantidad\\s+([^,]+?)(?=,|\\s+producto\\s+)/);
- const descMatch=t.match(/producto\\s+(.+?)(?=,\\s*(?:precio|total)\\s+total|,\\s*total\\s+|$)/);
- const amountMatch=t.match(/(?:precio\\s+total|total)\\s+(.+?)(?:\\s+sol(?:es)?\\b|\\s+pen\\b|$)/);
+ const t=String(transcript||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[;.!?]/g,',');
+ const qtyMatch=t.match(/cantidad\s+([^,]+?)(?=,|\s+producto\s+)/);
+ const descMatch=t.match(/producto\s+(.+?)(?=,\s*(?:precio|total)\s+total|,\s*total\s+|$)/);
+ const amountMatch=t.match(/(?:precio\s+total|total)\s+(.+?)(?:\s+sol(?:es)?\b|\s+pen\b|$)/);
  if(!qtyMatch||!descMatch||!amountMatch)return null;
- const quantity=buySpeechNumber(qtyMatch[1].replace(/\\b(unidades?|uds?)\\b/g,'').trim());
+ const quantity=buySpeechNumber(qtyMatch[1].replace(/\b(unidades?|uds?)\b/g,'').trim());
  const amountText=amountMatch[1].trim();let total=buySpeechNumber(amountText);
- if(!Number.isFinite(total)){const decimal=amountText.match(/^(.+?)\\s+con\\s+(.+)$/);if(decimal){const whole=buySpeechNumber(decimal[1]),cents=buySpeechNumber(decimal[2]);if(Number.isFinite(whole)&&Number.isFinite(cents))total=whole+cents/100}}
- const description=descMatch[1].replace(/\\s+/g,' ').trim();
+ if(!Number.isFinite(total)){const decimal=amountText.match(/^(.+?)\s+con\s+(.+)$/);if(decimal){const whole=buySpeechNumber(decimal[1]),cents=buySpeechNumber(decimal[2]);if(Number.isFinite(whole)&&Number.isFinite(cents))total=whole+cents/100}}
+ const description=descMatch[1].replace(/\s+/g,' ').trim();
  if(!(quantity>0)||!(total>0)||!description)return null;
  return {description,quantity,total,unitCost:total/quantity,quantityNeedsReview:false,amountNeedsReview:false,reviewReason:'Dictado por voz; verifica contra la boleta.',rawText:transcript,rawLines:[transcript],productId:null};
 }
