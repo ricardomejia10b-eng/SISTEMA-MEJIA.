@@ -1558,7 +1558,14 @@ async function openBuyReceiptWorkflow(receiptId){
  $('buyCloseDetail').onclick=()=>document.getElementById('buyReceiptDetail')?.remove();
  $('buyConfirmStep1')?.addEventListener('click',async()=>{const {error}=await db.rpc('confirm_purchase_receipt_step',{p_receipt_id:receiptId,p_step:1});if(error){notice('globalMsg',error.message,'notice danger');return}await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId)});
  const recalc=tr=>{const q=Number(tr.querySelector('[data-field="quantity"]').value),total=Number(tr.querySelector('[data-field="line-total"]').value),pid=tr.querySelector('[data-field="product"]').value,uid=tr.querySelector('[data-field="unit"]').value,factor=uid?Number((umap[pid]||[]).find(u=>u.id===uid)?.factor_to_base||1):1,per=q>0?total/q:0;tr.querySelector('[data-field="unit-cost"]').textContent=moneyUnit(per);tr.querySelector('[data-field="base-cost"]').textContent=moneyUnit(per/factor)};
- host.querySelectorAll('[data-buy-review-row]').forEach(tr=>tr.querySelectorAll('[data-field="quantity"],[data-field="line-total"],[data-field="product"],[data-field="unit"]').forEach(el=>{el.addEventListener('input',()=>recalc(tr));el.addEventListener('change',()=>recalc(tr))}));
+ host.querySelectorAll('[data-buy-review-row]').forEach(tr=>{
+  tr.querySelectorAll('[data-field="quantity"],[data-field="line-total"],[data-field="product"],[data-field="unit"]').forEach(el=>{el.addEventListener('input',()=>recalc(tr));el.addEventListener('change',()=>recalc(tr))});
+  tr.querySelector('[data-field="product"]').addEventListener('change',()=>{
+   const productId=tr.querySelector('[data-field="product"]').value,unitSelect=tr.querySelector('[data-field="unit"]'),available=umap[productId]||[];
+   unitSelect.innerHTML='<option value="">Unidad base (×1)</option>'+available.map(u=>'<option value="'+u.id+'">'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>').join('');
+   recalc(tr);
+  });
+ });
  $('buySaveItemReviews')?.addEventListener('click',async()=>{
   for(const tr of host.querySelectorAll('[data-buy-review-row]')){const id=tr.dataset.buyReviewRow,p=tr.querySelector('[data-field="product"]').value||null,q=Number(tr.querySelector('[data-field="quantity"]').value),total=Number(tr.querySelector('[data-field="line-total"]').value),cost=total/q,u=tr.querySelector('[data-field="unit"]').value||null;if(!(q>0)||!(total>0)||!Number.isFinite(cost)){notice('globalMsg','Revisa cantidad y precio total por producto.','notice danger');return}const {error}=await db.rpc('update_purchase_receipt_item_review',{p_item_id:id,p_product_id:p,p_unit_id:u,p_quantity:q,p_unit_cost:cost});if(error){notice('globalMsg',error.message,'notice danger');return}}
   notice('globalMsg','Revisión guardada. Costo unitario calculado desde el precio total y la cantidad.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId)
