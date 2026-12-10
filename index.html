@@ -2282,50 +2282,55 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
   margin-top:14px;
  }
 }
-</style>
-</body></html>
 
-/* Distribución final del área de venta: catálogo y cobro a la izquierda; carrito independiente a la derecha. Solo CSS. */
+/* Distribución corregida: catálogo y cobro a la izquierda; Mi venta a la derecha. */
 @media(min-width:901px){
-  #ventas #saleForm{
-    grid-template-columns:minmax(0,1fr) minmax(300px,380px)!important;
-    grid-template-areas:
-      "responsible cart"
-      "price cart"
-      "search cart"
-      "heading cart"
-      "products cart"
-      "config cart"
-      "checkout cart"!important;
-    column-gap:18px!important;
-    align-items:start!important;
-  }
-  #ventas #saleForm>#saleCheckoutPanel{
-    grid-area:checkout!important;
-    grid-column:1!important;
-    width:100%;
-    min-width:0;
-    position:relative!important;
-    z-index:0!important;
-  }
-  #ventas #saleForm>.sale-cart-section{
-    grid-area:cart!important;
-    grid-row:1 / span 7!important;
-    position:sticky!important;
-    top:12px!important;
-    z-index:1!important;
-    min-width:0!important;
-  }
+ body #appView #ventas #saleForm{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(300px,360px)!important;
+  grid-template-areas:
+   "responsible cart"
+   "price cart"
+   "search cart"
+   "heading cart"
+   "products cart"
+   "config cart"
+   "checkout cart"!important;
+  column-gap:18px!important;
+  align-items:start!important;
+ }
+ body #appView #ventas #saleForm>#saleCheckoutPanel{
+  grid-area:checkout!important;
+  grid-column:1!important;
+  width:100%!important;
+  min-width:0!important;
+  position:relative!important;
+  z-index:0!important;
+  margin-top:14px!important;
+  box-sizing:border-box!important;
+ }
+ body #appView #ventas #saleForm>.sale-cart-section{
+  grid-area:cart!important;
+  grid-row:1 / span 7!important;
+  position:sticky!important;
+  top:12px!important;
+  z-index:2!important;
+  min-width:0!important;
+ }
 }
 @media(max-width:900px){
-  #ventas #saleForm{
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-areas:"responsible" "price" "search" "heading" "products" "config" "cart" "checkout"!important;
-  }
-  #ventas #saleForm>#saleCheckoutPanel{
-    grid-area:checkout!important;
-    grid-column:1!important;
-    width:100%;
-    position:static!important;
-  }
+ body #appView #ventas #saleForm{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"responsible" "price" "search" "heading" "products" "config" "cart" "checkout"!important;
+ }
+ body #appView #ventas #saleForm>#saleCheckoutPanel{
+  grid-area:checkout!important;
+  grid-column:1!important;
+  width:100%!important;
+  position:static!important;
+  margin-top:14px!important;
+ }
 }
+
+</style>
+</body></html>
