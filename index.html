@@ -661,6 +661,37 @@ html body:not(.dark) #inicio #adminDashboard .panel .stat#dashCollectedToday {
   color: #168a43 !important;
 }
 
+
+/* Tarjetas de productos en Ventas: superficies neutras y contorno discreto. */
+body:not(.dark) #appView .sale-product-card,
+body:not(.dark) #appView .sale-product-card:focus,
+body:not(.dark) #appView .sale-product-card:hover{
+ background:#fff!important;
+ color:#203329!important;
+ border:1px solid #78a987!important;
+ box-shadow:none!important;
+}
+body:not(.dark) #appView .sale-product-card strong{color:#203329!important}
+body:not(.dark) #appView .sale-product-card small{color:#52685a!important}
+body:not(.dark) #appView .sale-product-card .sale-card-price{color:#286b43!important}
+body.dark #appView .sale-product-card,
+body.dark #appView .sale-product-card:focus,
+body.dark #appView .sale-product-card:hover{
+ background:#0b110d!important;
+ color:#edf5ef!important;
+ border:1px solid #526b59!important;
+ box-shadow:none!important;
+}
+body.dark #appView .sale-product-card strong{color:#edf5ef!important}
+body.dark #appView .sale-product-card small{color:#b2c2b6!important}
+body.dark #appView .sale-product-card .sale-card-price{color:#b7d9c0!important}
+body.dark #appView .sale-product-card:focus-visible{
+ outline:2px solid #a8c9b0!important;outline-offset:2px;
+}
+body:not(.dark) #appView .sale-product-card:focus-visible{
+ outline:2px solid #4e8b60!important;outline-offset:2px;
+}
+
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
