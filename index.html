@@ -2332,5 +2332,84 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  }
 }
 
+
+/* Adaptación responsive integral: tablet y móvil. Solo presentación; escritorio (>900px) permanece intacto. */
+@media (min-width:761px) and (max-width:900px){
+ #appView{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+ #appView .tab.panel{min-width:0!important;padding:16px!important}
+ #appView .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ #appView .sale-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+ #appView .sale-main-column,#appView #saleForm,#appView #saleForm>*{min-width:0!important}
+ #appView #saleForm{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"responsible" "price" "search" "heading" "products" "config" "cart" "checkout"!important}
+ #appView #saleForm>.sale-cart-section{grid-area:cart!important;position:static!important;grid-row:auto!important}
+ #appView #saleForm>#saleCheckoutPanel{grid-area:checkout!important;grid-column:1!important;position:static!important;width:100%!important}
+ #appView .sale-product-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important}
+ #appView .tablewrap{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ #appView table{min-width:620px}
+ #appView .actions,#appView .credit-toolbar,#appView .users-toolbar{flex-wrap:wrap!important}
+ #appView input,#appView select,#appView textarea{max-width:100%;min-width:0;box-sizing:border-box}
+ #appView .settings-layout{grid-template-columns:minmax(190px,240px) minmax(0,1fr)!important}
+ #appView .buy-work-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #appView .buy-work-row .wide{grid-column:1/-1}
+}
+@media(max-width:760px){
+ html,body{max-width:100%;overflow-x:hidden}
+ header{box-sizing:border-box;width:100%;padding:10px 12px;gap:8px;align-items:center}
+ header .brand-lockup{min-width:0;gap:7px}
+ header .brand-lockup small{font-size:12px}
+ header .right{min-width:0}
+ main{width:100%;max-width:100%;padding:10px 8px;box-sizing:border-box}
+ #appView{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:0!important}
+ #appView .tab.panel{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:13px 10px!important;border-radius:12px}
+ #appView h1,#appView h2,#appView h3,#appView h4{overflow-wrap:anywhere}
+ #appView .grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #appView .actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+ #appView .actions>*{flex:1 1 135px;min-width:0}
+ #appView button{min-height:42px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ #appView input,#appView select,#appView textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+ #appView label{display:block;max-width:100%;overflow-wrap:anywhere}
+ #appView .panel,#appView .settings-card,#appView .settings-pane,#appView .buy-card,#appView .buy-work-card{min-width:0;max-width:100%;box-sizing:border-box}
+ #appView .tablewrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+ #appView table{width:max-content;min-width:600px;max-width:none;border-collapse:separate}
+ #appView th,#appView td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+ #appView .sale-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;min-width:0}
+ #appView .sale-main-column,#appView #saleForm{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ #appView #saleForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"responsible" "price" "search" "heading" "products" "config" "cart" "checkout"!important;gap:10px!important}
+ #appView #saleForm>*{grid-column:1!important;min-width:0!important;max-width:100%;box-sizing:border-box}
+ #appView #saleForm>.sale-cart-section{grid-area:cart!important;grid-row:auto!important;position:static!important;width:100%!important}
+ #appView #saleForm>#saleCheckoutPanel{grid-area:checkout!important;grid-column:1!important;position:static!important;width:100%!important;margin-top:8px!important}
+ #appView .sale-price-mode,#appView .sale-config-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #appView .sale-search-box{width:100%;min-width:0}
+ #appView .sale-product-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #appView .sale-product-card{min-width:0!important;width:100%;box-sizing:border-box;padding:10px!important}
+ #appView .sale-section-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ #appView #cartRows{min-width:0;max-width:100%;overflow-x:auto}
+ #appView .payment-method-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #appView .payment-method-picker>*{min-width:0}
+ #appView .credit-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ #appView .credit-account-grid{grid-template-columns:minmax(0,1fr)!important}
+ #appView .credit-account-card{min-width:0;max-width:100%;box-sizing:border-box}
+ #appView .users-dashboard-grid{grid-template-columns:minmax(0,1fr)!important}
+ #appView .users-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ #appView .users-cards-wrap table{min-width:560px}
+ #appView .settings-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ #appView .settings-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+ #appView .settings-nav button{min-width:0;padding:9px 7px;white-space:normal;overflow-wrap:anywhere}
+ #appView .settings-content,#appView .settings-pane{min-width:0;width:100%;max-width:100%}
+ #appView .buy-hero{align-items:flex-start;gap:10px;padding:12px!important}
+ #appView .buy-steps{grid-template-columns:minmax(0,1fr)!important}
+ #appView .buy-work-row{grid-template-columns:minmax(0,1fr)!important}
+ #appView .buy-work-row>*{min-width:0}
+ #appView .buy-tabs{display:flex;flex-wrap:wrap;gap:7px}
+ #appView .buy-tabs button{flex:1 1 135px;min-width:0}
+ #appView .sale-total-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+ #appView .stat{overflow-wrap:anywhere}
+}
+@media(max-width:390px){
+ #appView .sale-product-grid{grid-template-columns:minmax(0,1fr)!important}
+ #appView .settings-nav{grid-template-columns:minmax(0,1fr)!important}
+ #appView .payment-method-picker{grid-template-columns:minmax(0,1fr)!important}
+}
+
 </style>
 </body></html>
