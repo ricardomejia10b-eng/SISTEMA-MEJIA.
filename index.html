@@ -2101,5 +2101,78 @@ body:not(.dark) #appView .user-status-badge.pending{background:#fff7e6!important
  body:not(.dark) #appView>.tabs{background:#fff!important}
  body.dark #appView>.tabs{background:#080e0a!important}
 }
+
+/* Correcciones de contraste y navegación: revisión visual global */
+body.dark #appView{
+ --ui-green:#287a49;
+ --ui-green-hover:#21663d;
+ --ui-green-soft:#17271d;
+}
+body.dark #appView button:not(.secondary):not(.danger):not(.warning),
+body.dark #appView .tabs button.active,
+body.dark #appView .buy-tabs button.active{
+ background:#287a49!important;
+ border-color:#287a49!important;
+ color:#f5fff7!important;
+}
+body.dark #appView button:not(.secondary):not(.danger):not(.warning):hover,
+body.dark #appView .tabs button.active:hover{
+ background:#21663d!important;
+ border-color:#21663d!important;
+}
+body.dark #appView .buy-notice-item{
+ background:#151e18!important;
+ color:#e1ebe4!important;
+ border:1px solid #34483a!important;
+ border-radius:10px;
+}
+body.dark #appView .buy-notice-item strong,
+body.dark #appView .buy-notice-item div{
+ color:#e1ebe4!important;
+}
+body.dark #appView .buy-notice-item small{
+ color:#aebdb2!important;
+}
+body:not(.dark) #appView .buy-notice-item{
+ background:#f1f6f2!important;
+ color:#294235!important;
+ border:1px solid #d8e5db!important;
+}
+body:not(.dark) #appView .buy-notice-item strong,
+body:not(.dark) #appView .buy-notice-item div{color:#294235!important}
+body:not(.dark) #appView .buy-notice-item small{color:#65796b!important}
+@media(min-width:761px){
+ #appView>.tabs{
+  box-sizing:border-box!important;
+  width:232px!important;
+  min-width:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
+ }
+ #appView>.tabs button{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:40px!important;
+  padding:9px 11px!important;
+  font-size:13px!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+ }
+ #appView>.tabs button span{min-width:0;overflow-wrap:anywhere}
+ #appView>.sidebar-account{width:100%;min-width:0;box-sizing:border-box}
+ #appView>.sidebar-account button{min-width:0;box-sizing:border-box}
+}
+@media(max-width:760px){
+ #appView>.tabs{overflow-x:hidden!important;flex-wrap:nowrap!important}
+ #appView>.tabs button{min-width:0!important;max-width:100%!important;white-space:normal!important}
+}
+
 </style>
 </body></html>
