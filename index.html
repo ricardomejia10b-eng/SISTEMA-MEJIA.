@@ -1896,4 +1896,210 @@ async function openBuyReceiptWorkflow(receiptId){
 $('buyRefreshWorkflow')?.addEventListener('click',loadBuyWorkflow);
 
 loadBuyWorkflow();
-</script></body></html>
+</script><style id="SISTEMA-MEJIA-THEME-CONSOLIDATION">
+/* Identidad visual unificada de la aplicación. Solo presentación; no altera login ni lógica. */
+#appView{
+ --ui-green:#168447;--ui-green-hover:#126b39;--ui-green-soft:#eaf5ed;
+ --ui-bg:#f5f8f6;--ui-surface:#ffffff;--ui-surface-soft:#f7faf8;
+ --ui-ink:#203329;--ui-muted:#607268;--ui-line:#d7e4db;
+ --ui-focus:rgba(22,132,71,.18);--ui-shadow:0 5px 18px rgba(20,65,39,.06);
+ color:var(--ui-ink);
+}
+body:not(.dark) #appView{background:var(--ui-bg);color:var(--ui-ink)}
+body:not(.dark) #appView .panel,
+body:not(.dark) #appView .tab,
+body:not(.dark) #appView .settings-pane,
+body:not(.dark) #appView .settings-card,
+body:not(.dark) #appView .credit-account-card,
+body:not(.dark) #appView .buy-hero,
+body:not(.dark) #appView .buy-card,
+body:not(.dark) #appView .users-stat-card,
+body:not(.dark) #appView .cash-summary-card{
+ background:var(--ui-surface)!important;color:var(--ui-ink)!important;
+ border-color:var(--ui-line)!important;box-shadow:var(--ui-shadow);
+}
+body:not(.dark) #appView h1,
+body:not(.dark) #appView h2,
+body:not(.dark) #appView h3,
+body:not(.dark) #appView h4,
+body:not(.dark) #appView label,
+body:not(.dark) #appView .panel strong,
+body:not(.dark) #appView .buy-card strong,
+body:not(.dark) #appView .credit-account-card strong{
+ color:var(--ui-ink)!important;
+}
+body:not(.dark) #appView p,
+body:not(.dark) #appView li,
+body:not(.dark) #appView td,
+body:not(.dark) #appView th,
+body:not(.dark) #appView .user-field-value{
+ color:#30463a!important;
+}
+body:not(.dark) #appView small,
+body:not(.dark) #appView .muted,
+body:not(.dark) #appView .buy-note,
+body:not(.dark) #appView .header-caption{
+ color:var(--ui-muted)!important;
+}
+body:not(.dark) #appView input,
+body:not(.dark) #appView select,
+body:not(.dark) #appView textarea{
+ background:#fff!important;color:#203329!important;border-color:#cbdacf!important;
+}
+body:not(.dark) #appView input::placeholder,
+body:not(.dark) #appView textarea::placeholder{color:#77877d!important;opacity:1}
+body:not(.dark) #appView input:focus,
+body:not(.dark) #appView select:focus,
+body:not(.dark) #appView textarea:focus{
+ border-color:var(--ui-green)!important;box-shadow:0 0 0 3px var(--ui-focus)!important;outline:0;
+}
+body:not(.dark) #appView button:not(.secondary):not(.danger):not(.warning),
+body:not(.dark) #appView .tabs button.active,
+body:not(.dark) #appView .buy-tabs button.active{
+ background:var(--ui-green)!important;border-color:var(--ui-green)!important;color:#fff!important;
+}
+body:not(.dark) #appView button:not(.secondary):not(.danger):not(.warning):hover,
+body:not(.dark) #appView .tabs button.active:hover{background:var(--ui-green-hover)!important}
+body:not(.dark) #appView button.secondary,
+body:not(.dark) #appView .tabs button.secondary,
+body:not(.dark) #appView .buy-tabs button:not(.active),
+body:not(.dark) #appView .settings-nav button:not(.active){
+ background:#edf4ef!important;border:1px solid #d5e4d9!important;color:#28543a!important;
+}
+body:not(.dark) #appView button:disabled{opacity:.58}
+body:not(.dark) #appView .tablewrap,
+body:not(.dark) #appView table{background:#fff}
+body:not(.dark) #appView th{background:#edf4ef!important;color:#3e5948!important}
+body:not(.dark) #appView td{background:#fff!important;border-color:#e3ece5!important;color:#30463a!important}
+body:not(.dark) #appView tbody tr:hover td{background:#f4f8f5!important}
+body:not(.dark) #appView .notice{background:#edf6f0!important;color:#245438!important;border-color:#d5e8da!important}
+body:not(.dark) #appView .success{background:#e5f4e9!important;color:#176337!important}
+body:not(.dark) #appView .danger,
+body:not(.dark) #appView .notice.danger{background:#fff0ef!important;color:#9d302b!important;border-color:#f0d1ce!important}
+body:not(.dark) #appView .warning,
+body:not(.dark) #appView .buy-warning{background:#fff7e5!important;color:#795512!important;border-color:#eed89b!important}
+body:not(.dark) #appView .pill{background:#eaf3ed!important;color:#28543a!important}
+body:not(.dark) #appView a{color:#176b3b!important}
+
+/* Modo noche: superficies negras, texto claro y verde reservado para acciones/estados positivos. */
+body.dark #appView{
+ --ui-green:#1b9a50;--ui-green-hover:#157b40;--ui-green-soft:#14271b;
+ --ui-bg:#050806;--ui-surface:#0b110d;--ui-surface-soft:#101912;
+ --ui-ink:#edf5ef;--ui-muted:#a8b8ac;--ui-line:#293b2e;
+ --ui-focus:rgba(49,190,102,.2);--ui-shadow:none;
+ background:var(--ui-bg)!important;color:var(--ui-ink)!important;
+}
+body.dark #appView .panel,
+body.dark #appView .tab,
+body.dark #appView .settings-pane,
+body.dark #appView .settings-card,
+body.dark #appView .credit-account-card,
+body.dark #appView .buy-hero,
+body.dark #appView .buy-card,
+body.dark #appView .users-stat-card,
+body.dark #appView .cash-summary-card{
+ background:var(--ui-surface)!important;color:var(--ui-ink)!important;
+ border-color:var(--ui-line)!important;box-shadow:none!important;
+}
+body.dark #appView h1,
+body.dark #appView h2,
+body.dark #appView h3,
+body.dark #appView h4,
+body.dark #appView label,
+body.dark #appView .panel strong,
+body.dark #appView .buy-card strong,
+body.dark #appView .credit-account-card strong{color:#edf5ef!important}
+body.dark #appView p,
+body.dark #appView li,
+body.dark #appView td,
+body.dark #appView th,
+body.dark #appView .user-field-value{color:#dce9df!important}
+body.dark #appView small,
+body.dark #appView .muted,
+body.dark #appView .buy-note,
+body.dark #appView .header-caption{color:#a8b8ac!important}
+body.dark #appView input,
+body.dark #appView select,
+body.dark #appView textarea{
+ background:#050906!important;color:#edf5ef!important;border-color:#35483a!important;
+}
+body.dark #appView input::placeholder,
+body.dark #appView textarea::placeholder{color:#91a398!important;opacity:1}
+body.dark #appView input:focus,
+body.dark #appView select:focus,
+body.dark #appView textarea:focus{
+ border-color:#35b96b!important;box-shadow:0 0 0 3px var(--ui-focus)!important;outline:0;
+}
+body.dark #appView button:not(.secondary):not(.danger):not(.warning),
+body.dark #appView .tabs button.active,
+body.dark #appView .buy-tabs button.active{
+ background:var(--ui-green)!important;border-color:var(--ui-green)!important;color:#fff!important;
+}
+body.dark #appView button:not(.secondary):not(.danger):not(.warning):hover{background:var(--ui-green-hover)!important}
+body.dark #appView button.secondary,
+body.dark #appView .tabs button.secondary,
+body.dark #appView .buy-tabs button:not(.active),
+body.dark #appView .settings-nav button:not(.active){
+ background:#142119!important;border:1px solid #304b37!important;color:#dce9df!important;
+}
+body.dark #appView .tablewrap,
+body.dark #appView table{background:#0b110d!important}
+body.dark #appView th{background:#14251a!important;color:#dce9df!important}
+body.dark #appView td{background:#0b110d!important;border-color:#293b2e!important;color:#dce9df!important}
+body.dark #appView tbody tr:hover td{background:#142119!important}
+body.dark #appView .notice{background:#112519!important;color:#d8f4df!important;border-color:#284b33!important}
+body.dark #appView .success{background:#12351f!important;color:#d1fae5!important}
+body.dark #appView .danger,
+body.dark #appView .notice.danger{background:#3b1718!important;color:#ffe4e6!important;border-color:#663034!important}
+body.dark #appView .warning,
+body.dark #appView .buy-warning{background:#332b12!important;color:#fde68a!important;border-color:#80651d!important}
+body.dark #appView .pill{background:#193523!important;color:#b8efc7!important}
+body.dark #appView a{color:#86efac!important}
+
+/* Componentes de alto uso y estados de selección/agotado. */
+body:not(.dark) #appView .sale-product-card,
+body:not(.dark) #appView .users-cards-wrap tbody tr,
+body:not(.dark) #appView .buy-stat,
+body:not(.dark) #appView .settings-preview{
+ background:#f7faf8!important;border-color:#d7e4db!important;color:#203329!important;
+}
+body:not(.dark) #appView .sale-product-card strong{color:#203329!important}
+body:not(.dark) #appView .sale-product-card small{color:#52685a!important}
+body:not(.dark) #appView .sale-product-card .sale-card-price{color:#176b3b!important}
+body.dark #appView .sale-product-card,
+body.dark #appView .users-cards-wrap tbody tr,
+body.dark #appView .buy-stat,
+body.dark #appView .settings-preview{
+ background:#0b110d!important;border-color:#293b2e!important;color:#edf5ef!important;
+}
+body.dark #appView .sale-product-card strong{color:#edf5ef!important}
+body.dark #appView .sale-product-card small{color:#b2c2b6!important}
+body.dark #appView .sale-product-card .sale-card-price{color:#86efac!important}
+body.dark #appView .sale-product-card:disabled,
+body:not(.dark) #appView .sale-product-card:disabled{opacity:.65}
+body.dark #appView .sale-total-row,
+body.dark #appView .buy-step,
+body.dark #appView .buy-work-card{background:#101912!important;border-color:#293b2e!important;color:#edf5ef!important}
+body:not(.dark) #appView .sale-total-row,
+body:not(.dark) #appView .buy-step,
+body:not(.dark) #appView .buy-work-card{background:#f4f8f5!important;border-color:#d7e4db!important;color:#203329!important}
+body.dark #appView .sale-cart-section,
+body.dark #appView #saleCheckoutPanel,
+body.dark #appView #cartRows{background:#080e0a!important;border-color:#293b2e!important;color:#edf5ef!important}
+body:not(.dark) #appView .sale-cart-section,
+body:not(.dark) #appView #saleCheckoutPanel,
+body:not(.dark) #appView #cartRows{background:#fff!important;border-color:#d7e4db!important;color:#203329!important}
+body.dark #appView .buy-empty{color:#a8b8ac!important;border-color:#405746!important}
+body:not(.dark) #appView .buy-empty{color:#607268!important;border-color:#cbdacf!important}
+body.dark #appView .user-status-badge{background:#163b25!important;color:#86efac!important}
+body.dark #appView .user-status-badge.suspended{background:#451d1d!important;color:#fca5a5!important}
+body.dark #appView .user-status-badge.pending{background:#463516!important;color:#fcd34d!important}
+body:not(.dark) #appView .user-status-badge{background:#e4f6e9!important;color:#176534!important}
+body:not(.dark) #appView .user-status-badge.suspended{background:#fff0f0!important;color:#a12b2b!important}
+body:not(.dark) #appView .user-status-badge.pending{background:#fff7e6!important;color:#805b12!important}
+@media(max-width:760px){
+ body:not(.dark) #appView>.tabs{background:#fff!important}
+ body.dark #appView>.tabs{background:#080e0a!important}
+}
+</style>
+</body></html>
