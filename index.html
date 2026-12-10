@@ -1207,7 +1207,32 @@ $('customerAccount').classList.remove('hidden')}
 $('customerRows').onclick=e=>{const account=e.target.closest('[data-account-customer]');if(account){showCustomerAccount(account.dataset.accountCustomer);return}const b=e.target.closest('[data-edit-customer]');if(!b)return;const c=customers.find(c=>c.id===b.dataset.editCustomer);if(!c)return;$('customerId').value=c.id;$('cName').value=c.name;$('cPhone').value=c.phone||'';$('cAddress').value=c.address||'';$('cCreditDueDate').value=c.credit_due_date||''};
 $('shareCustomerAccount').onclick=()=>{const text=$('customerAccount').dataset.shareText||'';if(!text)return alert('Primero consulta una cuenta de cliente.');window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');};
 $('downloadCustomerAccountPdf').onclick=()=>{try{if(!window.jspdf?.jsPDF)throw new Error('No se pudo cargar el generador PDF.');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const title=$('customerAccountTitle').textContent;const content=$('customerAccount').dataset.shareText||'';if(!content)throw new Error('Primero consulta una cuenta de cliente.');let y=18;doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('SISTEMA MEJÍA',15,y);y+=9;doc.setFontSize(12);doc.text(doc.splitTextToSize(title,180),15,y);y+=10;doc.setFont('helvetica','normal');doc.setFontSize(9);for(const line of content.split('\n')){const wrapped=doc.splitTextToSize(line,180);if(y+wrapped.length*5>280){doc.addPage();y=18}doc.text(wrapped,15,y);y+=wrapped.length*5+1}const safe=title.replace(/[^a-z0-9_-]+/gi,'-').slice(0,50)||'Cliente';doc.save('Estado-de-cuenta-'+safe+'.pdf')}catch(err){alert('No se pudo generar el estado de cuenta PDF: '+err.message)}};
-$('printCustomerAccount').onclick=()=>{const title=$('customerAccountTitle').textContent;const summary=$('customerAccountSummary').textContent;const rows=$('customerAccountRows').innerHTML;const w=window.open('','_blank','width=900,height=700');if(!w)return alert('Permite las ventanas emergentes para generar el estado de cuenta.');w.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>'+esc(title)+'</title><body style="font:14px Arial;margin:28px"><h2>SISTEMA MEJÍA</h2><h3>'+esc(title)+'</h3><p>'+esc(summary)+'</p><table border="1" cellpadding="7" cellspacing="0" style="border-collapse:collapse;width:100%"><thead><tr><th>Fecha de compra</th><th>Vendedor responsable</th><th>Producto</th><th>Cantidad</th><th>Total</th><th>Abonos y responsable</th><th>Saldo</th></tr></thead><tbody>'+rows+'</tbody></table><p>Documento generado desde el estado de cuenta.</p><button onclick="window.print()">Imprimir / Guardar como PDF</button></body></html>');w.document.close();};
+$('printCustomerAccount').onclick=()=>{const title=$('customerAccountTitle').textContent;const summary=$('customerAccountSummary').textContent;const rows=$('customerAccountRows').innerHTML;const w=window.open('','_blank','width=900,height=700');if(!w)return alert('Permite las ventanas emergentes para generar el estado de cuenta.');w.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>'+esc(title)+'</title><body style="font:14px Arial;margin:28px"><h2>SISTEMA MEJÍA</h2><h3>'+esc(title)+'</h3><p>'+esc(summary)+'</p><table border="1" cellpadding="7" cellspacing="0" style="border-collapse:collapse;width:100%"><thead><tr><th>Fecha de compra</th><th>Vendedor responsable</th><th>Producto</th><th>Cantidad</th><th>Total</th><th>Abonos y responsable</th><th>Saldo</th></tr></thead><tbody>'+rows+'</tbody></table><p>Documento generado desde el estado de cuenta.</p><button onclick="window.print()">Imprimir / Guardar como PDF</button>
+/* Corrección de superposición: el panel de cobro queda debajo del carrito y a ancho completo. */
+@media(min-width:901px){
+ body #appView #ventas #saleForm>#saleCheckoutPanel{
+  grid-area:checkout;
+  grid-column:1 / -1 !important;
+  width:100%;
+  min-width:0;
+  position:relative;
+  z-index:1;
+  margin-top:16px;
+  box-sizing:border-box;
+ }
+ body #appView #ventas #saleForm>.sale-cart-section{z-index:2}
+}
+@media(max-width:900px){
+ body #appView #ventas #saleForm>#saleCheckoutPanel{
+  grid-column:1 / -1 !important;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  margin-top:14px;
+ }
+}
+
+</body></html>');w.document.close();};
 $('closeCustomerAccount').onclick=()=>$('customerAccount').classList.add('hidden');$('inventoryMovementEntry').onsubmit=async e=>{e.preventDefault();const p=products.find(x=>x.id===$('movementProductId').value);if(!p)return;const qty=Number($('movementQuantity').value);if(!Number.isFinite(qty)||qty===0)return alert('Ingresa una cantidad distinta de cero.');if($('movementType').value==='stock_in'&&qty<0)return alert('El ingreso debe ser positivo.');const btn=$('inventoryMovementEntry').querySelector('button[type=submit]');btn.disabled=true;try{const {data,error}=await db.rpc('admin_record_inventory_movement',{p_product_id:p.id,p_unit_id:$('movementUnit').value,p_quantity:qty,p_movement_type:$('movementType').value,p_reason:$('movementReason').value.trim()});if(error)return alert('No se pudo registrar el movimiento: '+error.message);$('inventoryMovementForm').classList.add('hidden');await loadAll();alert('Movimiento registrado. Variación: '+data.quantity_change_base+' '+(p.base_unit||'unidad')+'. Existencia: '+data.stock_after)}finally{btn.disabled=false}};$('cancelInventoryMovement').onclick=()=>$('inventoryMovementForm').classList.add('hidden');$('closeInventoryHistory').onclick=()=>$('inventoryHistory').classList.add('hidden');
 ['salesFrom','salesTo','salesSearch'].forEach(id=>$(id).oninput=render);
 async function loadReceiptLogo(url){if(!url)return null;return new Promise(resolve=>{try{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth||img.width;canvas.height=img.naturalHeight||img.height;canvas.getContext('2d').drawImage(img,0,0);resolve(canvas.toDataURL('image/png'))}catch(_){resolve(null)}};img.onerror=()=>resolve(null);img.src=url}catch(_){resolve(null)}})}
