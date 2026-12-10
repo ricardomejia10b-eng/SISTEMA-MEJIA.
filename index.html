@@ -1798,7 +1798,7 @@ async function openBuyReceiptWorkflow(receiptId){
  if(error){notice('globalMsg','No se pudo abrir la boleta: '+error.message,'notice danger');return}
  const {data:items,error:ie}=await db.from('purchase_receipt_items').select('*').eq('receipt_id',receiptId).order('line_number');
  if(ie){notice('globalMsg','No se pudieron cargar los productos: '+ie.message,'notice danger');return}
- const {data:catalog}=await db.from('products').select('id,name,stock,purchase_cost,retail_price,wholesale_price,price,base_unit').order('name').limit(2000);
+ const {data:catalog}=await db.from('products').select('id,name,code,category,stock,purchase_cost,retail_price,wholesale_price,price,base_unit').order('name').limit(2000);
  const {data:units}=await db.from('product_units').select('id,product_id,unit_name,factor_to_base,is_base').eq('is_active',true);
  const pmap=Object.fromEntries((catalog||[]).map(p=>[p.id,p])),umap={};(units||[]).forEach(u=>(umap[u.product_id]??=[]).push(u));
  const canAdmin=role==='admin';
@@ -1811,7 +1811,7 @@ async function openBuyReceiptWorkflow(receiptId){
   html+=(items||[]).map(it=>{
    const exactMatch=(catalog||[]).find(x=>String(x.name||'').trim().toLowerCase()===String(it.raw_description||'').trim().toLowerCase());
    const selectedProduct=it.matched_product_id||(exactMatch?exactMatch.id:null);
-   const p=pmap[selectedProduct],opts='<option value="">Seleccionar producto</option><option value="__new__">＋ Registrar como producto nuevo</option>'+(catalog||[]).map(x=>'<option value="'+x.id+'" '+(x.id===selectedProduct?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+   const p=pmap[selectedProduct],opts='<option value="">Seleccionar producto</option><option value="__new__">＋ Registrar como producto nuevo</option>'+(catalog||[]).map(x=>'<option value="'+x.id+'" '+(x.id===selectedProduct?'selected':'')+'>'+esc(x.name)+' · '+esc(x.code||'sin código')+' · '+esc(x.category||'otros')+'</option>').join('');
    const uopts='<option value="">Unidad base (×1)</option>'+(umap[it.matched_product_id]||[]).map(u=>'<option value="'+u.id+'" '+(u.id===it.unit_id?'selected':'')+'>'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>').join('');
    const factor=it.unit_id?(units||[]).find(u=>u.id===it.unit_id)?.factor_to_base||1:1,line=Number(it.line_total??(Number(it.quantity)*Number(it.unit_cost))),unitCost=Number(it.unit_cost||0),baseCost=unitCost/Number(factor||1);
    return '<tr data-buy-review-row="'+it.id+'"><td>'+esc(it.raw_description)+'</td><td><select data-field="product">'+opts+'</select></td><td><input data-field="quantity" type="number" min="0.001" step="0.001" value="'+it.quantity+'"></td><td><select data-field="unit">'+uopts+'</select></td><td><input data-field="line-total" type="number" min="0.01" step="0.01" value="'+line.toFixed(2)+'" style="width:110px"></td><td><span data-field="unit-cost">'+moneyUnit(unitCost)+'</span></td><td><span data-field="base-cost">'+moneyUnit(baseCost)+'</span></td></tr>';
