@@ -122,8 +122,7 @@ body.dark #ventas .sale-price-mode select{background:#111a13;color:#e8f5eb;borde
 "heading cart"
 "products cart"
 "config cart"
-"checkout checkout"
-"cart cart";gap:0 18px;align-items:start}
+"checkout checkout";gap:0 18px;align-items:start}
 #ventas #saleForm>.sale-responsible{grid-area:responsible}
 #ventas #saleForm>.sale-price-mode{grid-area:price}
 #ventas #saleForm>.sale-search-area{grid-area:search;min-width:0}
@@ -164,6 +163,15 @@ body.dark #ventas #saleForm>.sale-cart-section{background:#0b100c;border-color:#
 body.dark #ventas #cartRows{background:#090d0a;border-color:#29362c}
 body.dark #ventas .sale-cart-section .sale-total-row{background:#14251a}
 
+/* Ajuste de ventas: catálogo despejado y verde suave en modo día. */
+@media(min-width:901px){
+ #ventas #saleForm{grid-template-areas:"responsible cart" "price cart" "search cart" "heading cart" "products cart" "config cart" "checkout checkout";grid-template-columns:minmax(0,1.35fr) minmax(320px,.85fr)}
+ #ventas #saleForm>.sale-cart-section{position:sticky;top:12px;align-self:start;z-index:1}
+}
+body:not(.dark) #ventas .sale-product-card{background:#edf5ee!important;border:1px solid #d2e4d5!important;color:#23412c!important}
+body:not(.dark) #ventas .sale-product-card .sale-card-price{color:#287744!important}
+body:not(.dark) #ventas .sale-product-card small{color:#496451!important}
+body:not(.dark) #ventas .sale-product-card:disabled{background:#e7ece8!important;color:#64746a!important}
 /* Navegación lateral global adaptable */
 @media(min-width:761px){
  main{max-width:none;width:100%;padding:18px 24px}
