@@ -2205,5 +2205,36 @@ body:not(.dark) #appView .buy-notice-item small{color:#65796b!important}
  #appView>.tabs button{min-width:0!important;max-width:100%!important;white-space:normal!important}
 }
 
+
+/* FIX DEFINITIVO: tarjetas de catálogo de Ventas con superficie neutra. */
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card,
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card:hover,
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card:focus{
+ background-color:#ffffff!important;
+ background-image:none!important;
+ border:1px solid #78a987!important;
+ color:#203329!important;
+ box-shadow:none!important;
+ outline-color:#78a987!important;
+}
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card strong{color:#203329!important}
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card small{color:#52685a!important}
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card .sale-card-price{color:#286b43!important}
+body.dark #appView #ventas .sale-product-grid .sale-product-card,
+body.dark #appView #ventas .sale-product-grid .sale-product-card:hover,
+body.dark #appView #ventas .sale-product-grid .sale-product-card:focus{
+ background-color:#0b110d!important;
+ background-image:none!important;
+ border:1px solid #526b59!important;
+ color:#edf5ef!important;
+ box-shadow:none!important;
+ outline-color:#a8c9b0!important;
+}
+body.dark #appView #ventas .sale-product-grid .sale-product-card strong{color:#edf5ef!important}
+body.dark #appView #ventas .sale-product-grid .sale-product-card small{color:#b2c2b6!important}
+body.dark #appView #ventas .sale-product-grid .sale-product-card .sale-card-price{color:#b7d9c0!important}
+body:not(.dark) #appView #ventas .sale-product-grid .sale-product-card:disabled{background:#f1f3f1!important;color:#69766d!important}
+body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{background:#151b16!important;color:#aab5ac!important}
+
 </style>
 </body></html>
