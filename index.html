@@ -1010,7 +1010,7 @@ $('openCashForm').onsubmit=async e=>{e.preventDefault();const {error}=await db.r
 $('closeCashForm').onsubmit=async e=>{e.preventDefault();if(!session)return;const {data,error}=await db.rpc('close_cash_session',{p_session_id:session.id,p_counted_cash:Number($('countedCash').value),p_counted_qr:Number($('countedQr').value),p_notes:$('cashNotes').value||null});if(error){alert('No se pudo cerrar caja: '+error.message);return}alert('Cierre registrado. Diferencia: '+money(data?.difference));$('closeCashForm').reset();await loadAll()};
 function renderSaleCustomerSuggestions(){const q=$('saleCustomerSearch').value.trim().toLocaleLowerCase();const matches=customers.filter(c=>!q||c.name.toLocaleLowerCase().includes(q)).slice(0,12);$('saleCustomerSuggestions').innerHTML=matches.map(c=>'<button type="button" class="sale-customer-option" role="option" data-sale-customer="'+c.id+'">'+esc(c.name)+(c.phone?' · '+esc(c.phone):'')+'</button>').join('')||'<div class="muted" style="padding:10px">No se encontraron clientes.</div>'}
 $('saleCustomerSearch').addEventListener('input',()=>{$('saleCustomer').value='';$('creditDueDate').value='';renderSaleCustomerSuggestions()});$('saleCustomerSearch').addEventListener('focus',renderSaleCustomerSuggestions);$('saleCustomerSuggestions').addEventListener('click',e=>{const b=e.target.closest('[data-sale-customer]');if(!b)return;const c=customers.find(x=>x.id===b.dataset.saleCustomer);if(!c)return;$('saleCustomer').value=c.id;$('saleCustomerSearch').value=c.name;$('creditDueDate').value=c.credit_due_date||'';$('saleCustomerSuggestions').innerHTML=''});
-let selectedSaleType='contado';function setSaleType(type){selectedSaleType=type;$('paymentType').value=type;const credit=type==='credito';document.querySelectorAll('.sale-type-choice').forEach(b=>{const active=b.dataset.saleType===type;b.classList.toggle('primary',active);b.classList.toggle('secondary',!active);b.setAttribute('aria-pressed',active?'true':'false')});$('saleCheckoutTitle').textContent=credit?'Registrar venta a crédito':'Finalizar venta al contado';$('saleCustomerFields').classList.toggle('hidden',!credit);$('creditDates').classList.add('hidden');$('salePaymentLabel').textContent='Forma de pago';document.querySelector('.payment-method-picker').classList.toggle('hidden',credit);$('mixedPaymentFields').classList.toggle('hidden',credit||$('paymentMethod').value!=='mixto');$('cashTenderedField').classList.toggle('hidden',credit||$('paymentMethod').value!=='efectivo');$('cashChangePreview').classList.toggle('hidden',credit||$('paymentMethod').value!=='efectivo');$('saleComments').parentElement.classList.toggle('hidden',credit);$('cancelSaleCheckout').classList.toggle('hidden',credit);$('confirmSale').textContent=credit?'REGISTRAR VENTA':'CONFIRMAR Y REGISTRAR VENTA';$('finishSale').textContent=credit?'CONTINUAR CON CRÉDITO':'CONTINUAR AL PAGO';setPaymentMethod($('paymentMethod').value||'efectivo');if(credit){$('mixedPaymentFields').classList.add('hidden');$('cashTenderedField').classList.add('hidden');$('cashChangePreview').classList.add('hidden')}}document.querySelectorAll('.sale-type-choice').forEach(b=>b.addEventListener('click',()=>setSaleType(b.dataset.saleType)));$('finishSale').addEventListener('click',()=>{if(!cart.length){alert('Agrega al menos un producto.');return}$('saleCheckoutPanel').classList.remove('hidden');$('finishSale').classList.add('hidden');$('saleCheckoutPanel').scrollIntoView({behavior:'smooth',block:'center'})});$('cancelSaleCheckout').addEventListener('click',()=>{$('saleCheckoutPanel').classList.add('hidden');$('finishSale').classList.remove('hidden');$('finishSale').scrollIntoView({behavior:'smooth',block:'center'})});$('saleForm').onsubmit=async e=>{e.preventDefault();if($('saleCheckoutPanel').classList.contains('hidden'))return;if(role!=='admin'&&!session){alert('Abre caja antes de registrar ventas.');return}if(role==='admin'&&!$('saleResponsible').value){alert('Selecciona un responsable que tenga una caja abierta.');return}if(!cart.length){alert('Agrega al menos un producto.');return}if($('paymentType').value==='credito'&&!$('saleCustomer').value){alert('Selecciona un cliente registrado para asignar la venta a su cuenta de crédito.');$('saleCustomer').focus();return}for(const x of cart){const p=products.find(p=>p.id===x.product_id);const reserved=cart.filter(y=>y.product_id===x.product_id).reduce((n,y)=>n+y.base_quantity,0);if(reserved>Number(p?.stock||0)){alert('Stock insuficiente para '+x.name);return}}
+let selectedSaleType='contado';function setSaleType(type){selectedSaleType=type;$('paymentType').value=type;const credit=type==='credito';document.querySelectorAll('.sale-type-choice').forEach(b=>{const active=b.dataset.saleType===type;b.classList.toggle('primary',active);b.classList.toggle('secondary',!active);b.setAttribute('aria-pressed',active?'true':'false')});$('saleCheckoutTitle').textContent=credit?'Registrar venta a crédito':'Finalizar venta al contado';$('saleCustomerFields').classList.toggle('hidden',!credit);$('creditDates').classList.add('hidden');$('salePaymentLabel').textContent='Forma de pago';document.querySelector('.payment-method-picker').classList.toggle('hidden',credit);$('mixedPaymentFields').classList.toggle('hidden',credit||$('paymentMethod').value!=='mixto');$('cashTenderedField').classList.toggle('hidden',credit||$('paymentMethod').value!=='efectivo');$('cashChangePreview').classList.toggle('hidden',credit||$('paymentMethod').value!=='efectivo');$('saleComments').parentElement.classList.toggle('hidden',credit);$('cancelSaleCheckout').classList.toggle('hidden',credit);$('confirmSale').textContent=credit?'REGISTRAR VENTA':'CONFIRMAR Y REGISTRAR VENTA';$('finishSale').textContent=credit?'CONTINUAR CON CRÉDITO':'CONTINUAR AL PAGO';setPaymentMethod($('paymentMethod').value||'efectivo');if(credit){$('mixedPaymentFields').classList.add('hidden');$('cashTenderedField').classList.add('hidden');$('cashChangePreview').classList.add('hidden')}}document.querySelectorAll('.sale-type-choice').forEach(b=>b.addEventListener('click',()=>setSaleType(b.dataset.saleType)));setSaleType('contado');$('finishSale').addEventListener('click',()=>{if(!cart.length){alert('Agrega al menos un producto.');return}$('saleCheckoutPanel').classList.remove('hidden');$('finishSale').classList.add('hidden');$('saleCheckoutPanel').scrollIntoView({behavior:'smooth',block:'center'})});$('cancelSaleCheckout').addEventListener('click',()=>{$('saleCheckoutPanel').classList.add('hidden');$('finishSale').classList.remove('hidden');$('finishSale').scrollIntoView({behavior:'smooth',block:'center'})});$('saleForm').onsubmit=async e=>{e.preventDefault();if($('saleCheckoutPanel').classList.contains('hidden'))return;if(role!=='admin'&&!session){alert('Abre caja antes de registrar ventas.');return}if(role==='admin'&&!$('saleResponsible').value){alert('Selecciona un responsable que tenga una caja abierta.');return}if(!cart.length){alert('Agrega al menos un producto.');return}if($('paymentType').value==='credito'&&!$('saleCustomer').value){alert('Selecciona un cliente registrado para asignar la venta a su cuenta de crédito.');$('saleCustomer').focus();return}for(const x of cart){const p=products.find(p=>p.id===x.product_id);const reserved=cart.filter(y=>y.product_id===x.product_id).reduce((n,y)=>n+y.base_quantity,0);if(reserved>Number(p?.stock||0)){alert('Stock insuficiente para '+x.name);return}}
 const total=cart.reduce((n,x)=>n+x.unit_price*x.quantity,0),type=$('paymentType').value,method=$('paymentMethod').value,cash=type==='credito'?0:Number($('cashAmount').value||0),qr=type==='credito'?0:Number($('qrAmount').value||0);
 if(type==='contado'&&Math.round((cash+qr)*100)!==Math.round(total*100)){alert('El efectivo más Yape debe coincidir con el total.');return}
 if(type==='contado'&&(method==='efectivo'&&qr!==0||method==='qr'&&cash!==0||method==='mixto'&&(cash<0||qr<0||cash>total||Math.round((cash+qr)*100)!==Math.round(total*100)||cash<=0||qr<=0))){alert('Revisa los importes del método de pago. En mixto, el efectivo y QR deben ser mayores que cero y sumar el total.');return}
@@ -2412,26 +2412,7 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
 }
 
 
-<script>
-(()=> {
- const search=document.getElementById('saleSearch');
- const form=document.getElementById('saleForm');
- const cards=document.getElementById('saleProductCards');
- const toggle=document.getElementById('mobileCatalogToggle');
- if(!search||!form||!cards||!toggle)return;
- const mobile=()=>window.matchMedia('(max-width:760px)').matches;
- const syncSearch=()=>form.classList.toggle('mobile-search-active',mobile()&&!!search.value.trim());
- search.addEventListener('input',syncSearch);
- toggle.addEventListener('click',()=>{
-  const open=cards.classList.toggle('mobile-catalog-open');
-  toggle.textContent=open?'Ocultar catálogo':'Ver catálogo completo';
-  toggle.setAttribute('aria-expanded',String(open));
-  if(open){form.classList.remove('mobile-search-active');search.value='';document.getElementById('saleProductSuggestions').innerHTML='';search.setAttribute('aria-expanded','false');}
- });
- window.addEventListener('resize',syncSearch,{passive:true});
- syncSearch();
-})();
-</script>
+
 
 /* Venta móvil rápida: búsqueda y escaneo primero; catálogo bajo demanda. */
 #mobileCatalogToggle{display:none}
@@ -2477,5 +2458,34 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  #ventas #cartRows .cartline>input{width:68px!important}
 }
 
+
+/* Correcciones de visibilidad del checkout y catálogo móvil */
+#saleCustomerFields.hidden{display:none!important}
+@media(max-width:760px){
+ #ventas #saleProductCards.mobile-catalog-open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #ventas #saleProductCards.mobile-catalog-open .sale-product-card{display:flex!important}
+ #ventas #saleCustomerFields.hidden{display:none!important}
+}
+
 </style>
+<script>
+(()=> {
+ const search=document.getElementById('saleSearch');
+ const form=document.getElementById('saleForm');
+ const cards=document.getElementById('saleProductCards');
+ const toggle=document.getElementById('mobileCatalogToggle');
+ if(!search||!form||!cards||!toggle)return;
+ const mobile=()=>window.matchMedia('(max-width:760px)').matches;
+ const syncSearch=()=>form.classList.toggle('mobile-search-active',mobile()&&!!search.value.trim());
+ search.addEventListener('input',syncSearch);
+ toggle.addEventListener('click',()=>{
+  const open=cards.classList.toggle('mobile-catalog-open');
+  toggle.textContent=open?'Ocultar catálogo':'Ver catálogo completo';
+  toggle.setAttribute('aria-expanded',String(open));
+  if(open){form.classList.remove('mobile-search-active');search.value='';document.getElementById('saleProductSuggestions').innerHTML='';search.setAttribute('aria-expanded','false');}
+ });
+ window.addEventListener('resize',syncSearch,{passive:true});
+ syncSearch();
+})();
+</script>
 </body></html>
