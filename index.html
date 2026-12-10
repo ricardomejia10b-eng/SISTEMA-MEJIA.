@@ -708,7 +708,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
 <div class="admin-only sale-responsible"><label>Responsable de la venta</label><select id="saleResponsible"></select><small class="muted">La venta y sus pagos se registrarán en la caja abierta del responsable seleccionado.</small></div>
 <div class="sale-price-mode"><div><label for="saleKind">Lista de precios para toda la venta</label><small>Elige Minorista o Mayorista antes de agregar productos. El precio seleccionado se aplicará a todos los productos del carrito.</small></div><select id="saleKind" aria-describedby="salePriceModeHelp"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select><span id="salePriceModeHelp" class="hidden">La lista de precios se aplica a todos los productos de esta venta.</span></div>
 <div class="sale-search-area"><label for="saleSearch">Buscar producto</label><div class="sale-search-box"><span aria-hidden="true">⌕</span><input id="saleSearch" placeholder="Escribe el nombre o código del producto..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saleProductSuggestions"></div><div id="saleProductSuggestions" role="listbox"></div><select id="saleProduct" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Selecciona</option></select><div class="actions sale-scan-actions"><button type="button" id="startBarcodeScan" class="secondary">▦ Escanear código</button><button type="button" id="stopBarcodeScan" class="secondary hidden">Detener cámara</button></div><div id="barcodeScanner" class="panel hidden"><video id="barcodeVideo" playsinline muted style="width:100%;max-height:260px;background:#0f172a;border-radius:8px"></video><p id="barcodeScanMsg" class="muted">Apunta la cámara al código de barras.</p></div></div>
-<div class="sale-catalog-heading"><h3>Productos</h3><small class="muted">Selecciona un producto para agregarlo</small></div><div id="saleProductCards" class="sale-product-grid"><p class="muted">Cargando productos...</p></div>
+<div class="sale-catalog-heading"><h3>Productos</h3><button type="button" id="mobileCatalogToggle" class="secondary">Ver catálogo completo</button></div><div id="saleProductCards" class="sale-product-grid"><p class="muted">Cargando productos...</p></div>
 <div id="saleConfigPanel" class="sale-config-panel hidden"><div id="saleProductPreview" class="sale-selected-preview"></div><div class="sale-config-fields"><div><label for="saleUnit">Presentación</label><select id="saleUnit"><option value="">Selecciona un producto</option></select></div><div><label for="saleQuantity">Cantidad</label><input id="saleQuantity" type="number" min="0.000001" step="0.000001" value="1" inputmode="decimal" required></div></div><button type="button" id="addCart" class="sale-add-button">+ Agregar a la venta</button></div>
 <div class="sale-cart-section"><div class="sale-section-title"><h3>Mi venta</h3><span id="saleCartCount" class="pill">0 productos</span><div class="actions sale-type-picker" role="group" aria-label="Tipo de venta"><button type="button" class="primary sale-type-choice" data-sale-type="contado" aria-pressed="true">CONTADO</button><button type="button" class="secondary sale-type-choice" data-sale-type="credito" aria-pressed="false">CRÉDITO</button></div></div><div id="cartRows" class="panel"><p class="muted">Aún no has agregado productos.</p></div><div class="sale-total-row"><strong>Total a pagar</strong><strong id="saleTotal">S/ 0.00</strong></div><button type="button" id="finishSale" class="sale-checkout-button">CONTINUAR AL PAGO</button></div>
 <input id="paymentType" type="hidden" value="contado"><div id="saleCheckoutPanel" class="panel hidden"><h3 id="saleCheckoutTitle">Finalizar venta al contado</h3><div id="saleCustomerFields" class="grid hidden"><div><label for="saleCustomerSearch">Buscar cliente por nombre</label><input id="saleCustomerSearch" type="search" placeholder="Escribe el nombre del cliente..." autocomplete="off"><div id="saleCustomerSuggestions" class="sale-customer-suggestions" role="listbox"></div><select id="saleCustomer" class="hidden" aria-hidden="true" tabindex="-1"><option value="">Selecciona un cliente registrado</option></select><small class="muted">La venta se asociará automáticamente a la cuenta de crédito del cliente seleccionado.</small></div></div><div class="payment-method-picker"><label id="salePaymentLabel">Método de pago</label><div class="actions payment-choice-list" role="group" aria-label="Método de pago"><button type="button" class="secondary payment-choice" data-payment="efectivo"><span aria-hidden="true">💵</span> Efectivo</button><button type="button" class="secondary payment-choice" data-payment="qr"><span aria-hidden="true">▦</span> QR</button><button type="button" class="secondary payment-choice" data-payment="mixto"><span aria-hidden="true">💳</span> Mixto</button></div><select id="paymentMethod" class="hidden" aria-hidden="true" tabindex="-1"><option value="efectivo">Efectivo</option><option value="qr">QR</option><option value="mixto">Mixto</option></select></div><div id="mixedPaymentFields" class="grid hidden"><div><label>¿Cuánto entrega en efectivo? (S/)</label><input id="cashAmount" type="number" min="0" step=".01" value="0"></div><div><label>Falta pagar por QR (S/)</label><input id="qrAmount" type="number" min="0" step=".01" value="0" readonly aria-readonly="true"></div></div><div id="cashTenderedField" class="hidden"><label>¿Cuánto dinero entrega el cliente? (S/)</label><input id="cashTendered" type="number" min="0" step=".01" value="0"></div><p id="cashChangePreview" class="notice hidden" aria-live="polite">Vuelto: S/ 0.00</p><div id="creditDates" class="grid hidden"><div><label>Fecha de pago acordada del cliente</label><input id="creditDueDate" type="date" readonly aria-readonly="true"><small class="muted">Se toma automáticamente de la ficha del cliente y no se modifica desde la venta.</small></div></div><div><label>Comentario opcional</label><textarea id="saleComments" placeholder="Observaciones de la venta"></textarea></div><div class="actions"><button type="submit" id="confirmSale">REGISTRAR VENTA</button><button type="button" id="cancelSaleCheckout" class="secondary">Volver</button></div></div>
@@ -2409,6 +2409,72 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  #appView .sale-product-grid{grid-template-columns:minmax(0,1fr)!important}
  #appView .settings-nav{grid-template-columns:minmax(0,1fr)!important}
  #appView .payment-method-picker{grid-template-columns:minmax(0,1fr)!important}
+}
+
+
+<script>
+(()=> {
+ const search=document.getElementById('saleSearch');
+ const form=document.getElementById('saleForm');
+ const cards=document.getElementById('saleProductCards');
+ const toggle=document.getElementById('mobileCatalogToggle');
+ if(!search||!form||!cards||!toggle)return;
+ const mobile=()=>window.matchMedia('(max-width:760px)').matches;
+ const syncSearch=()=>form.classList.toggle('mobile-search-active',mobile()&&!!search.value.trim());
+ search.addEventListener('input',syncSearch);
+ toggle.addEventListener('click',()=>{
+  const open=cards.classList.toggle('mobile-catalog-open');
+  toggle.textContent=open?'Ocultar catálogo':'Ver catálogo completo';
+  toggle.setAttribute('aria-expanded',String(open));
+  if(open){form.classList.remove('mobile-search-active');search.value='';document.getElementById('saleProductSuggestions').innerHTML='';search.setAttribute('aria-expanded','false');}
+ });
+ window.addEventListener('resize',syncSearch,{passive:true});
+ syncSearch();
+})();
+</script>
+
+/* Venta móvil rápida: búsqueda y escaneo primero; catálogo bajo demanda. */
+#mobileCatalogToggle{display:none}
+@media(max-width:760px){
+ #ventas .sale-catalog-heading{display:flex!important;align-items:center;justify-content:space-between;gap:8px}
+ #ventas #mobileCatalogToggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:40px;padding:8px 11px;font-size:12px}
+ #ventas #saleProductCards{display:none!important}
+ #ventas #saleProductCards.mobile-catalog-open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #ventas #saleForm.mobile-search-active #saleProductCards{display:none!important}
+ #ventas .sale-search-area{padding:12px;background:var(--ui-surface-soft,#f7faf8);border:1px solid var(--ui-line,#d7e4db);border-radius:14px}
+ #ventas .sale-search-box input{min-height:46px}
+ #ventas .sale-scan-actions{display:grid!important;grid-template-columns:1fr!important}
+ #ventas .sale-scan-actions button{width:100%;min-height:46px}
+ #ventas #barcodeScanner{padding:9px;margin-top:8px}
+ #ventas #barcodeVideo{width:100%;max-height:230px;object-fit:cover}
+ #ventas #saleProductSuggestions{max-height:42vh;border-radius:12px}
+ #ventas .sale-product-option{padding:12px;gap:5px}
+ #ventas .sale-product-card{min-height:0!important;padding:9px!important;gap:5px!important;border-radius:12px!important}
+ #ventas .sale-product-card img,#ventas .sale-product-placeholder{height:76px!important}
+ #ventas .sale-product-card strong{font-size:12px!important;line-height:1.25}
+ #ventas .sale-product-card small{font-size:10px!important;line-height:1.25}
+ #ventas .sale-cart-section{margin-top:12px!important;padding:13px!important;border-radius:16px!important}
+ #ventas .sale-cart-section .sale-section-title{display:grid!important;grid-template-columns:1fr auto;gap:8px!important;align-items:center}
+ #ventas .sale-cart-section .sale-section-title h3{margin:0!important;font-size:19px!important}
+ #ventas .sale-cart-section .sale-type-picker{grid-column:1/-1;display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ #ventas .sale-cart-section .sale-type-choice{min-height:42px}
+ #ventas #cartRows{display:grid;gap:9px;max-height:none!important;overflow:visible!important;padding:0!important;background:transparent!important;border:0!important}
+ #ventas #cartRows .cartline{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "qty price" "total remove" "stock stock";gap:7px 10px!important;padding:11px!important;border:1px solid var(--ui-line,#d7e4db)!important;border-radius:12px!important;background:var(--ui-surface-soft,#f7faf8)!important;font-size:13px!important;min-width:0}
+ #ventas #cartRows .cartline>span:first-child{grid-area:name;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+ #ventas #cartRows .cartline>input{grid-area:qty;width:76px!important;min-height:40px;padding:7px!important}
+ #ventas #cartRows .cartline>span:nth-of-type(2){grid-area:price;text-align:right;align-self:center;font-size:12px}
+ #ventas #cartRows .cartline>strong{grid-area:total;font-size:16px;align-self:center}
+ #ventas #cartRows .cartline>small{grid-area:stock;font-size:11px}
+ #ventas #cartRows .cartline>button{grid-area:remove;min-height:38px;padding:6px 10px}
+ #ventas .sale-total-row{padding:13px 2px!important;font-size:16px}
+ #ventas .sale-total-row #saleTotal{font-size:23px!important}
+ #ventas #finishSale{min-height:48px!important;border-radius:12px}
+ #ventas #saleCheckoutPanel{padding:12px!important;border-radius:14px}
+}
+@media(max-width:390px){
+ #ventas #saleProductCards.mobile-catalog-open{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #ventas #cartRows .cartline{gap:6px!important;padding:9px!important}
+ #ventas #cartRows .cartline>input{width:68px!important}
 }
 
 </style>
