@@ -1798,7 +1798,9 @@ async function openBuyReceiptWorkflow(receiptId){
   html+='<p class="buy-note">Ingresa el precio total de boleta por producto. El sistema lo dividirá entre la cantidad y respetará el factor de la presentación seleccionada.</p>';
   html+='<div class="tablewrap"><table><thead><tr><th>Producto de boleta</th><th>Vincular catálogo</th><th>Cantidad</th><th>Presentación</th><th>Precio total de boleta</th><th>Costo por presentación</th><th>Costo por unidad base</th></tr></thead><tbody>';
   html+=(items||[]).map(it=>{
-   const p=pmap[it.matched_product_id],opts='<option value="">Seleccionar producto</option>'+(catalog||[]).map(x=>'<option value="'+x.id+'" '+(x.id===it.matched_product_id?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+   const exactMatch=(catalog||[]).find(x=>String(x.name||'').trim().toLowerCase()===String(it.raw_description||'').trim().toLowerCase());
+   const selectedProduct=it.matched_product_id||(exactMatch?exactMatch.id:null);
+   const p=pmap[selectedProduct],opts='<option value="">Seleccionar producto</option><option value="__new__">＋ Registrar como producto nuevo</option>'+(catalog||[]).map(x=>'<option value="'+x.id+'" '+(x.id===selectedProduct?'selected':'')+'>'+esc(x.name)+'</option>').join('');
    const uopts='<option value="">Unidad base (×1)</option>'+(umap[it.matched_product_id]||[]).map(u=>'<option value="'+u.id+'" '+(u.id===it.unit_id?'selected':'')+'>'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>').join('');
    const factor=it.unit_id?(units||[]).find(u=>u.id===it.unit_id)?.factor_to_base||1:1,line=Number(it.line_total??(Number(it.quantity)*Number(it.unit_cost))),unitCost=Number(it.unit_cost||0),baseCost=unitCost/Number(factor||1);
    return '<tr data-buy-review-row="'+it.id+'"><td>'+esc(it.raw_description)+'</td><td><select data-field="product">'+opts+'</select></td><td><input data-field="quantity" type="number" min="0.001" step="0.001" value="'+it.quantity+'"></td><td><select data-field="unit">'+uopts+'</select></td><td><input data-field="line-total" type="number" min="0.01" step="0.01" value="'+line.toFixed(2)+'" style="width:110px"></td><td><span data-field="unit-cost">'+moneyUnit(unitCost)+'</span></td><td><span data-field="base-cost">'+moneyUnit(baseCost)+'</span></td></tr>';
@@ -1819,10 +1821,32 @@ async function openBuyReceiptWorkflow(receiptId){
  const recalc=tr=>{const q=Number(tr.querySelector('[data-field="quantity"]').value),total=Number(tr.querySelector('[data-field="line-total"]').value),pid=tr.querySelector('[data-field="product"]').value,uid=tr.querySelector('[data-field="unit"]').value,factor=uid?Number((umap[pid]||[]).find(u=>u.id===uid)?.factor_to_base||1):1,per=q>0?total/q:0;tr.querySelector('[data-field="unit-cost"]').textContent=moneyUnit(per);tr.querySelector('[data-field="base-cost"]').textContent=moneyUnit(per/factor)};
  host.querySelectorAll('[data-buy-review-row]').forEach(tr=>{
   tr.querySelectorAll('[data-field="quantity"],[data-field="line-total"],[data-field="product"],[data-field="unit"]').forEach(el=>{el.addEventListener('input',()=>recalc(tr));el.addEventListener('change',()=>recalc(tr))});
-  tr.querySelector('[data-field="product"]').addEventListener('change',()=>{
-   const productId=tr.querySelector('[data-field="product"]').value,unitSelect=tr.querySelector('[data-field="unit"]'),available=umap[productId]||[];
+  const productSelect=tr.querySelector('[data-field="product"]'),unitSelect=tr.querySelector('[data-field="unit"]');
+  productSelect.addEventListener('change',()=>{
+   const productId=productSelect.value,available=umap[productId]||[];
    unitSelect.innerHTML='<option value="">Unidad base (×1)</option>'+available.map(u=>'<option value="'+u.id+'">'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>').join('');
-   recalc(tr);
+   tr.nextElementSibling?.matches('[data-new-product-panel]')&&tr.nextElementSibling.remove();
+   if(productId==='__new__'){
+    const panel=document.createElement('tr');panel.dataset.newProductPanel='1';
+    panel.innerHTML='<td colspan="7"><div class="panel" style="margin:8px 0"><strong>Registrar producto nuevo</strong><div class="grid"><div><label>Nombre</label><input data-new-name value="'+esc(tr.querySelector('td').textContent.trim())+'"></div><div><label>Código (opcional)</label><input data-new-code></div><div><label>Código de barras (opcional)</label><input data-new-barcode></div><div><label>Precio minorista inicial (S/)</label><input data-new-retail type="number" min="0" step=".01" required></div><div><label>Precio mayorista inicial (S/)</label><input data-new-wholesale type="number" min="0" step=".01" required></div><div><label>Unidad base</label><input data-new-base value="unidad" required></div><div><label>Presentaciones y equivalencias</label><textarea data-new-units rows="3" required>unidad=1</textarea><small>Una por línea: unidad=1, paquete=12, caja=144. Incluye la unidad base con equivalencia 1.</small></div><div><label>Presentación comprada en esta boleta</label><input data-new-purchase-unit value="unidad" required></div></div><button type="button" data-create-new-product>Registrar producto y vincular esta línea</button></div></td>';
+    tr.after(panel);
+    panel.querySelector('[data-create-new-product]').addEventListener('click',async()=>{
+     const val=k=>panel.querySelector('[data-new-'+k+']').value.trim();
+     const units=val('units').split(/\\r?\\n/).map(line=>{const a=line.split('=');return a.length===2?{unit_name:a[0].trim(),factor_to_base:Number(a[1]),is_base:a[0].trim().toLowerCase()===val('base').toLowerCase()}:null}).filter(Boolean);
+     if(!val('name')||!val('base')||!val('purchase-unit')||!Number.isFinite(Number(val('retail')))||!Number.isFinite(Number(val('wholesale')))||!units.length){notice('globalMsg','Completa nombre, precios, unidad base y presentaciones.','notice danger');return}
+     const button=panel.querySelector('[data-create-new-product]');button.disabled=true;button.textContent='Registrando…';
+     const {data,error}=await db.rpc('create_purchase_product_from_receipt_item',{p_item_id:tr.dataset.buyReviewRow,p_name:val('name'),p_code:val('code')||null,p_barcode:val('barcode')||null,p_retail_price:Number(val('retail')),p_wholesale_price:Number(val('wholesale')),p_base_unit:val('base'),p_units:units,p_purchase_unit_name:val('purchase-unit')});
+     if(error){notice('globalMsg','No se pudo registrar el producto: '+error.message,'notice danger');button.disabled=false;button.textContent='Registrar producto y vincular esta línea';return}
+     const productId=data.product_id;
+     productSelect.innerHTML='<option value="">Seleccionar producto</option><option value="__new__">＋ Registrar como producto nuevo</option>'+(window.__buyCatalog||catalog||[]).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'<option value="'+productId+'">'+esc(val('name'))+'</option>';
+     productSelect.value=productId;
+     unitSelect.innerHTML='<option value="">Unidad base (×1)</option>';
+     const {data:unitsData}=await db.from('product_units').select('id,unit_name,factor_to_base').eq('product_id',productId).eq('is_active',true).order('factor_to_base');
+     (unitsData||[]).forEach(u=>{umap[productId]=[...(umap[productId]||[]),u];unitSelect.insertAdjacentHTML('beforeend','<option value="'+u.id+'">'+esc(u.unit_name)+' (×'+u.factor_to_base+')</option>')});
+     const purchase=(unitsData||[]).find(u=>u.unit_name.toLowerCase()===val('purchase-unit').toLowerCase());if(purchase)unitSelect.value=purchase.id;
+     panel.remove();notice('globalMsg','Producto nuevo registrado y vinculado a la boleta. Su stock se ingresará únicamente al aprobar.','notice success');recalc(tr);
+    });
+   }else{recalc(tr)}
   });
  });
  $('buySaveItemReviews')?.addEventListener('click',async()=>{
