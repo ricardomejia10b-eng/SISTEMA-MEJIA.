@@ -1533,6 +1533,15 @@ function parseBuyReceiptPdfText(raw){
  return out;
 }
 
+function renderBuyReceiptComparison(){
+ const host=$('buyParsedReview');if(!host)return;
+ const ocr=window.__buyOcrRows||[],spoken=window.__buyReceiptRows||[];
+ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const rows=spoken.map(s=>{const key=norm(s.description),match=ocr.find(o=>{const k=norm(o.description);return k&&key&&(k===key||k.includes(key)||key.includes(k))});const nameOk=!!match,qtyOk=!!match&&Number(match.quantity)>0&&Number(match.quantity)===Number(s.quantity),totalOk=!!match&&Number(match.total)>0&&Math.abs(Number(match.total)-Number(s.total))<0.02;return {s,match,nameOk,qtyOk,totalOk}});
+ const sum=spoken.reduce((n,x)=>n+Number(x.total||0),0),doc=Number($('buyDocumentTotal')?.value||0),totalOk=doc>0&&Math.abs(sum-doc)<0.02;
+ const html='<div class="buy-work-card buy-compare-card" style="margin-top:14px"><div class="buy-section-kicker">PASO 3 · COMPARACIÓN CON BOLETA</div><strong>Dictado frente a lectura del documento</strong><p class="buy-note">La lectura automática puede equivocarse. Las cantidades y precios detectados por OCR son referencia y deben confirmarse contra la fotografía o PDF original.</p><div class="buy-compare-summary"><span>Productos dictados: <b>'+spoken.length+'</b></span><span>Líneas OCR: <b>'+ocr.length+'</b></span><span>Total dictado: <b>'+money(sum)+'</b></span><span>Total boleta: <b>'+(doc>0?money(doc):'No indicado')+'</b></span></div><div class="tablewrap"><table><thead><tr><th>Producto dictado</th><th>Coincidencia OCR</th><th>Cantidad dictada</th><th>Cantidad OCR</th><th>Total dictado</th><th>Total OCR</th><th>Resultado</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.s.description)+'</td><td>'+esc(x.match?.description||'No encontrado en OCR')+'</td><td>'+esc(x.s.quantity)+'</td><td>'+esc(x.match?.quantity??'No legible')+'</td><td>'+money(x.s.total||0)+'</td><td>'+(x.match?.total?money(x.match.total):'No legible')+'</td><td><span class="buy-status '+(x.nameOk&&x.qtyOk&&x.totalOk?'ok':'pending')+'">'+(x.nameOk&&x.qtyOk&&x.totalOk?'Coincide':'Verificar con documento')+'</span></td></tr>').join('')+'</tbody></table></div><p class="buy-note">'+(totalOk?'El total dictado coincide con el total declarado. ':'El total dictado no se puede confirmar automáticamente contra la boleta. ')+(rows.length&&rows.every(x=>x.nameOk&&x.qtyOk&&x.totalOk)?'Todas las líneas coinciden.':'Revisa manualmente las líneas señaladas y confirma los datos contra el documento original.')+'</p></div>';
+ host.insertAdjacentHTML('beforeend',html);
+}
 function renderBuyReceiptReview(rows,catalog){
  const box=$('buyParsedReview');if(!box)return;
  window.__buyReceiptRows=rows.map(x=>({...x,productId:x.productId||null}));
@@ -1651,7 +1660,7 @@ function updateBuyGuidedUI(){
 }
 updateBuyGuidedUI();
 $('buySupplier')?.addEventListener('change',()=>{
- buyGuidedStage='products';buyGuidedIndex=0;window.__buyReceiptRows=[];
+ buyGuidedStage='products';buyGuidedIndex=0;window.__buyReceiptRows=[];window.__buyOcrRows=[];window.__buyDictationStarted=false;
  renderBuyReceiptReview([],window.__buyCatalog||[]);updateBuyGuidedUI();
  $('buyVoiceStatus').textContent='Proveedor seleccionado. Comienza dictando el primer producto.';
 });
@@ -1670,7 +1679,8 @@ $('buyGuidedFinish')?.addEventListener('click',()=>{
  if(rows.some(r=>!r.description?.trim()||!(Number(r.quantity)>0)||!(Number(r.total)>0))){$('buyVoiceStatus').textContent='Faltan datos. Completa todas las cantidades y precios.';return}
  rows.forEach(r=>{r.unitCost=Number(r.total)/Number(r.quantity);r.quantityNeedsReview=false;r.amountNeedsReview=false;r.reviewReason='Dictado por etapas; revisar antes de guardar.'});
  renderBuyReceiptReview(rows,window.__buyCatalog||[]);
- $('buyVoiceStatus').textContent='Registro completo. Revisa cada producto y su vinculación con el catálogo antes de guardar.';
+ renderBuyReceiptComparison();
+ $('buyVoiceStatus').textContent='Registro completo. Compara la tabla dictada con el documento y corrige toda diferencia antes de guardar.';
  $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
 });
 $('buyGuidedMic')?.addEventListener('click',()=>{
@@ -1688,6 +1698,7 @@ $('buyGuidedMic')?.addEventListener('click',()=>{
    if(!spoken){status.textContent='No se recibió voz. Pulsa el micrófono e inténtalo otra vez.';return}
    const rows=window.__buyReceiptRows||[];
    if(buyGuidedStage==='products'){
+    if(!window.__buyDictationStarted){rows.length=0;window.__buyDictationStarted=true;buyGuidedIndex=0}
     rows.push({description:spoken,quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,rawText:spoken,rawLines:[spoken],productId:null});
     window.__buyReceiptRows=rows;
     renderBuyReceiptReview(rows,window.__buyCatalog||[]);
@@ -1841,6 +1852,7 @@ async function analyzeBuyReceiptText(){
  // No vincular automáticamente por similitud: OCR imperfecto puede asociar otro producto.
  // Se conserva la descripción reconocida y el administrador elige manualmente el producto correcto.
  const rows=items.map((it,index)=>({...it,index,product:null,score:0,status:'Pendiente de vincular'}));
+ window.__buyOcrRows=rows.map(x=>({...x}));window.__buyDictationStarted=false;
  window.__buyCatalog=catalog||[];
  renderBuyReceiptReview(rows,catalog||[]);
 }
@@ -1964,7 +1976,7 @@ host.querySelectorAll('[data-cost-approve],[data-cost-reject]').forEach(btn=>btn
 $('buyRefreshWorkflow')?.addEventListener('click',loadBuyWorkflow);
 
 loadBuyWorkflow();
-</script><style id="buy-redesign-2026">
+</script><style id="buy-compare-style">#compras .buy-compare-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#compras .buy-compare-summary span{background:#f0f7f1;border:1px solid #d6e7d9;border-radius:9px;padding:8px 10px;font-size:13px}#compras .buy-compare-card table{min-width:760px}body.dark #compras .buy-compare-summary span{background:#111d14;border-color:#31513a;color:#e6f5e9}</style><style id="buy-redesign-2026">
 #compras .buy-hero{display:flex;align-items:center;gap:14px;padding:20px;border-radius:18px;background:#f0fdf4;border:1px solid #bbf7d0}#compras .buy-hero-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:#dcfce7;font-size:28px}
 #compras .buy-card,#compras .buy-work-card{background:#fff;border:1px solid #dbe5dd;border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(15,23,42,.045)}#compras .buy-work-card{margin:14px 0}
 #compras .buy-section-kicker{font-size:11px;font-weight:850;letter-spacing:1px;color:#15803d;margin-bottom:7px}#compras .buy-upload-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
