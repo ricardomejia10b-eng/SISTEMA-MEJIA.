@@ -1495,6 +1495,7 @@ async function runBuyReceiptAI(){
   if(catalogResult.error)throw catalogResult.error;
   window.__buyCatalog=catalogResult.data||[];
   if(!rows.length)rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,reviewReason:'No se pudieron separar con seguridad las columnas. Corrige solo esta fila.',rawText:'Lectura pendiente de validar',rawLines:[],productId:null}];
+  window.__buyOcrRows=rows.map(x=>({...x}));window.__buyDictationStarted=false;
   renderBuyReceiptReview(rows,window.__buyCatalog);
   const recognized=rows.filter(x=>x.description&&Number(x.quantity)>0).length;
   $('buyOcrStatus').textContent=recognized?'Descripción y cantidad reconocidas en '+recognized+' fila(s). Ingresa manualmente el precio total de cada línea.':'Se extrajo texto, pero las filas necesitan corrección antes de guardar.';
@@ -1796,11 +1797,11 @@ async function saveBuyReceiptPending(){
  if(!rows.length){notice('globalMsg','No hay productos para guardar.','notice danger');return}
  const invalid=rows.find(x=>!x.description?.trim()||!(Number(x.quantity)>0)||x.total===null||x.total===undefined||!Number.isFinite(Number(x.total))||Number(x.total)<0||x.quantityNeedsReview||x.amountNeedsReview);
  if(invalid){notice('globalMsg','Revisa las descripciones, cantidades e importes marcados antes de guardar. Ningún dato dudoso puede quedar sin confirmar.','notice danger');return}
- btn.disabled=true;btn.textContent='Guardando…';
  const sum=rows.reduce((a,x)=>a+Number(x.total),0);
  const enteredTotal=Number($('buyDocumentTotal')?.value);
  const total=Number.isFinite(enteredTotal)&&enteredTotal>0?enteredTotal:sum;
  if(Math.abs(total-sum)>0.02){notice('globalMsg','El total de las líneas ('+money(sum)+') no coincide con el total de la boleta ('+money(total)+'). Corrige la diferencia antes de guardar.','notice danger');return}
+ btn.disabled=true;btn.textContent='Guardando…';
  const header={
   supplier_id:supplierId,
   document_number:$('buyDocumentNumber')?.value.trim()||null,
