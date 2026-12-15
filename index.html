@@ -780,20 +780,21 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
     <h3>Registrar compra por voz</h3>
     <label for="buySupplier">Proveedor</label>
     <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
-    <div class="buy-work-card" style="margin:12px 0">
-     <strong>Registro guiado por voz</strong>
-     <p class="buy-note">Primero dicta todos los nombres de productos, uno por uno. Después pasa a cantidades en el mismo orden y finalmente a los precios totales.</p>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-      <button type="button" id="buyGuidedMic">🎙️ Dictar producto</button>
-      <button type="button" class="secondary" id="buyGuidedNext">Pasar a cantidades →</button>
-      <button type="button" class="secondary" id="buyGuidedFinish">Finalizar y revisar</button>
-     </div>
-     <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Dicta un nombre por vez; cada uno creará una fila.</p>
-     <div class="buy-actions" style="display:none">
-      <button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button>
-     </div>
-     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Selecciona el proveedor y pulsa el micrófono para comenzar.</p>
-     <p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
+    <div class="buy-work-card buy-upload-card">
+     <div class="buy-section-kicker">PASO 1 · DOCUMENTO DE COMPRA</div><strong>Adjunta la boleta o factura</strong>
+     <p class="buy-note">Sube una fotografía o PDF legible. El dictado se habilita después de adjuntar el documento.</p>
+     <div class="buy-upload-actions"><button type="button" id="buyUpload">＋ Subir boleta o PDF</button><button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button></div>
+     <p id="buyFileName" class="buy-file-name">Aún no se ha adjuntado ningún documento.</p><div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
+     <div class="buy-document-fields"><div><label for="buyDocumentNumber">Número de boleta</label><input id="buyDocumentNumber" placeholder="Número de documento"></div><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de la boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01" placeholder="0.00"></div></div>
+     <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden"><button type="button" id="buyRunOcr" disabled class="secondary">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button type="button" id="buyAnalyzeText" class="hidden">Organizar productos</button>
+    </div>
+    <div class="buy-work-card buy-voice-card" style="margin:12px 0">
+     <div class="buy-section-kicker">PASO 2 · DICTADO GUIADO</div><strong>Registro guiado por voz</strong>
+     <p class="buy-note">Dicta en este orden: nombres de productos, cantidades y precios totales de línea. El sistema calcula el costo unitario.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" id="buyGuidedMic">🎙️ Dictar producto</button><button type="button" class="secondary" id="buyGuidedNext">Pasar a cantidades →</button><button type="button" class="secondary" id="buyGuidedFinish">Finalizar y revisar</button></div>
+     <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Adjunta primero la boleta.</p>
+     <div class="buy-actions" style="display:none"><button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button></div>
+     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Adjunta primero la boleta para habilitar el dictado.</p><p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
     </div>
     <div id="buyParsedReview" class="buy-stat">
      <strong>Tabla de productos</strong>
@@ -1275,9 +1276,9 @@ document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListe
 $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
 $('buyFile')?.addEventListener('change',e=>{
  const file=e.target.files?.[0];
- $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Adjunta la boleta para comenzar.';
+ $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Aún no se ha adjuntado ningún documento.';
  $('buyRunOcr').disabled=!file;
- $('buyOcrText').value='';
+ $('buyOcrText').value='';updateBuyGuidedUI();
  if(!file){$('buyOcrStatus').textContent='';return;}
  $('buyOcrStatus').textContent='Leyendo el documento automáticamente…';
  $('buyParsedReview').innerHTML='<strong>Procesando documento…</strong><p class="buy-note">Extrayendo texto y organizando los productos en una tabla.</p>';
@@ -1660,7 +1661,7 @@ function updateBuyGuidedUI(){
  if(!mic||!next||!finish||!label)return;
  const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
- next.disabled=false;finish.disabled=false;
+ const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
 updateBuyGuidedUI();
@@ -1691,7 +1692,7 @@ $('buyGuidedMic')?.addEventListener('click',()=>{
  const status=$('buyVoiceStatus'),mic=$('buyGuidedMic');
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){status.textContent='Este navegador no ofrece reconocimiento de voz. Abre el sistema en Chrome y permite el micrófono.';return}
- if(!$('buySupplier')?.value){status.textContent='Primero selecciona el proveedor.';return}
+ if(!$('buySupplier')?.value){status.textContent='Primero selecciona el proveedor.';return}if(!$('buyFile')?.files?.[0]){status.textContent='Primero adjunta la boleta o factura.';return}
  let rec;
  try{
   rec=new Speech();rec.lang='es-PE';rec.continuous=false;rec.interimResults=false;
@@ -1983,7 +1984,16 @@ async function openBuyReceiptWorkflow(receiptId){
 $('buyRefreshWorkflow')?.addEventListener('click',loadBuyWorkflow);
 
 loadBuyWorkflow();
-</script><style id="SISTEMA-MEJIA-THEME-CONSOLIDATION">
+</script><style id="buy-redesign-2026">
+#compras .buy-hero{display:flex;align-items:center;gap:14px;padding:20px;border-radius:18px;background:#f0fdf4;border:1px solid #bbf7d0}#compras .buy-hero-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:#dcfce7;font-size:28px}
+#compras .buy-card,#compras .buy-work-card{background:#fff;border:1px solid #dbe5dd;border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(15,23,42,.045)}#compras .buy-work-card{margin:14px 0}
+#compras .buy-section-kicker{font-size:11px;font-weight:850;letter-spacing:1px;color:#15803d;margin-bottom:7px}#compras .buy-upload-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+#compras .buy-file-name{padding:11px 13px;border:1px dashed #86b99a;border-radius:10px;background:#f7fcf8;color:#334155}#compras .buy-document-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}#compras .buy-voice-card{border-color:#b7e4c7;background:#fbfffc}
+#compras .buy-work-card table{min-width:720px}#compras .buy-work-card th{background:#f8faf9;color:#334155;font-size:12px}#compras button:not(.secondary){background:#16a34a;color:#fff}#compras button.secondary{background:#eef5ef;color:#1f5130;border:1px solid #cfe1d2}
+body.dark #compras .buy-hero{background:#0d1a11;border-color:#294331}body.dark #compras .buy-hero-icon{background:#173820}body.dark #compras .buy-card,body.dark #compras .buy-work-card{background:#0d120e;border-color:#294331;box-shadow:none}body.dark #compras .buy-section-kicker{color:#86efac}
+body.dark #compras .buy-file-name{background:#0a100c;border-color:#3d704b;color:#e5f3e8}body.dark #compras .buy-voice-card{background:#101a12;border-color:#315c3c}body.dark #compras .buy-work-card th{background:#111a13;color:#e5f3e8}body.dark #compras button.secondary{background:#1b2a20;color:#e8f5eb;border-color:#31513a}
+@media(max-width:680px){#compras .buy-document-fields{grid-template-columns:1fr}#compras .buy-hero{padding:14px}#compras .buy-work-card,#compras .buy-card{padding:13px}#compras .buy-upload-actions button{flex:1;min-width:130px}}
+</style><style id="SISTEMA-MEJIA-THEME-CONSOLIDATION">
 /* Identidad visual unificada de la aplicación. Solo presentación; no altera login ni lógica. */
 #appView{
  --ui-green:#168447;--ui-green-hover:#126b39;--ui-green-soft:#eaf5ed;
