@@ -800,15 +800,6 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
      <strong>Tabla de productos</strong>
      <p class="buy-note">Agrega una fila y utiliza el micrófono de cada columna para completar los datos por separado.</p>
     </div>
-    <div class="hidden">
-     <input id="buyFile" type="file" accept="application/pdf,image/*">
-     <p id="buyFileName"></p><div id="buyOcrStatus"></div>
-     <input id="buyDocumentNumber" placeholder="Número de documento">
-     <input id="buyDocumentDate" type="date">
-     <input id="buyDocumentTotal" type="number" min="0" step="0.01">
-     <button type="button" id="buyRunOcr" disabled>Leer documento</button>
-     <textarea id="buyOcrText"></textarea><button type="button" id="buyAnalyzeText">Organizar productos</button>
-    </div>
    </article>
   </div>
   <div class="hidden" aria-hidden="true"><div id="buySupplierList">Proveedores registrados</div></div>
@@ -1793,6 +1784,8 @@ async function saveBuyReceiptPending(){
  const supplierId=$('buySupplier')?.value;
  const rows=window.__buyReceiptRows||[];
  if(!supplierId){notice('globalMsg','Selecciona un proveedor.','notice danger');return}
+ if(!$('buyFile')?.files?.[0]){notice('globalMsg','Adjunta la fotografía o PDF de la boleta antes de guardar.','notice danger');return}
+ if(!$('buyDocumentDate')?.value){notice('globalMsg','Indica la fecha de compra que aparece en la boleta.','notice danger');return}
  if(!rows.length){notice('globalMsg','No hay productos para guardar.','notice danger');return}
  const invalid=rows.find(x=>!x.description?.trim()||!(Number(x.quantity)>0)||x.total===null||x.total===undefined||!Number.isFinite(Number(x.total))||Number(x.total)<0||x.quantityNeedsReview||x.amountNeedsReview);
  if(invalid){notice('globalMsg','Revisa las descripciones, cantidades e importes marcados antes de guardar. Ningún dato dudoso puede quedar sin confirmar.','notice danger');return}
@@ -1932,7 +1925,7 @@ async function openBuyReceiptWorkflow(receiptId){
    const factor=it.unit_id?(units||[]).find(u=>u.id===it.unit_id)?.factor_to_base||1:1,line=Number(it.line_total??(Number(it.quantity)*Number(it.unit_cost))),unitCost=Number(it.unit_cost||0),baseCost=unitCost/Number(factor||1);
    return '<tr data-buy-review-row="'+it.id+'"><td>'+esc(it.raw_description)+'</td><td><select data-field="product">'+opts+'</select></td><td><input data-field="quantity" type="number" min="0.001" step="0.001" value="'+it.quantity+'"></td><td><select data-field="unit">'+uopts+'</select></td><td><input data-field="line-total" type="number" min="0.01" step="0.01" value="'+line.toFixed(2)+'" style="width:110px"></td><td><span data-field="unit-cost">'+moneyUnit(unitCost)+'</span></td><td><span data-field="base-cost">'+moneyUnit(baseCost)+'</span></td></tr>';
   }).join('')+'</tbody></table></div>';
-  html+='<div class="buy-work-actions" style="display:'+(Number(r.confirmed_step)<2?'flex':'none')+'"><button type="button" id="buySaveItemReviews" class="secondary">Guardar revisión y pasar a precios</button></div>';
+  html+='<div class="buy-work-actions" style="display:'+(Number(r.confirmed_step)<2?'flex':'none')+'"><button type="button" id="buySaveItemReviews" class="secondary">Guardar revisión y comparar costos</button></div>';
   const nicePrice=value=>Math.ceil((Number(value)-1e-9)*10)/10;
   const marginPct=(price,cost)=>cost>0&&Number.isFinite(Number(price))?(Number(price)/cost-1)*100:null;
   html+='<div style="display:'+(Number(r.confirmed_step)>=2?'block':'none')+'"><h4>Comparación de costo de adquisición</h4><p class="buy-note">Se compara el costo nuevo normalizado por unidad base con el costo vigente. Los precios minorista y mayorista no se modifican ni se proponen automáticamente.</p><div class="tablewrap"><table><thead><tr><th>Producto</th><th>Presentación</th><th>Cantidad</th><th>Total de línea</th><th>Costo nuevo / unidad base</th><th>Costo vigente / unidad base</th><th>Variación</th><th>Resultado</th></tr></thead><tbody>';
@@ -1970,9 +1963,8 @@ host.querySelectorAll('[data-cost-approve],[data-cost-reject]').forEach(btn=>btn
  });
  $('buySaveItemReviews')?.addEventListener('click',async()=>{
   for(const tr of host.querySelectorAll('[data-buy-review-row]')){const id=tr.dataset.buyReviewRow,p=tr.querySelector('[data-field="product"]').value||null,q=Number(tr.querySelector('[data-field="quantity"]').value),total=Number(tr.querySelector('[data-field="line-total"]').value),cost=total/q,u=tr.querySelector('[data-field="unit"]').value||null;if(!(q>0)||!(total>0)||!Number.isFinite(cost)){notice('globalMsg','Revisa cantidad y precio total por producto.','notice danger');return}const {error}=await db.rpc('update_purchase_receipt_item_review',{p_item_id:id,p_product_id:p,p_unit_id:u,p_quantity:q,p_unit_cost:cost});if(error){notice('globalMsg',error.message,'notice danger');return}}
-  const {error:stepError}=await db.rpc('confirm_purchase_receipt_step',{p_receipt_id:receiptId,p_step:2});if(stepError){notice('globalMsg','La revisión se guardó, pero no se pudo avanzar a precios: '+stepError.message,'notice danger');return}notice('globalMsg','Revisión guardada. Continúa con la comparación y propuesta de precios.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId)
+  const {error:stepError}=await db.rpc('confirm_purchase_receipt_step',{p_receipt_id:receiptId,p_step:2});if(stepError){notice('globalMsg','La revisión se guardó, pero no se pudo avanzar a precios: '+stepError.message,'notice danger');return}notice('globalMsg','Revisión guardada. Continúa con la comparación de costos de adquisición.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId)
  });
- host.querySelectorAll('[data-buy-price-request]').forEach(btn=>btn.addEventListener('click',async()=>{const tr=btn.closest('tr'),retail=tr.querySelector('[data-field="retail"]').value,wholesale=tr.querySelector('[data-field="wholesale"]').value,reason='Propuesta automática: conservar el precio vigente si cubre el costo nuevo; de lo contrario, aplicar margen prudente de 30% minorista y 15% mayorista sobre costo.',{error}=await db.rpc('create_purchase_price_request',{p_product_id:btn.dataset.product,p_proposed_retail_price:retail===''?null:Number(retail),p_proposed_wholesale_price:wholesale===''?null:Number(wholesale),p_reason:reason,p_receipt_id:receiptId,p_receipt_item_id:btn.dataset.buyPriceRequest});if(error){notice('globalMsg',error.message,'notice danger');return}notice('globalMsg','Solicitud enviada al administrador.','notice success');await loadBuyWorkflow()}));
  $('buyFinalizeReceipt')?.addEventListener('click',async()=>{if(!confirm('¿Confirmas el ingreso de las cantidades verificadas al inventario? Los cambios de costo registrados por vendedores quedarán pendientes de autorización.'))return;const {data,error}=await db.rpc('finalize_purchase_receipt',{p_receipt_id:receiptId});if(error){notice('globalMsg',error.message,'notice danger');return}notice('globalMsg',Number(data?.pending_cost_changes)>0?'Inventario actualizado. '+data.pending_cost_changes+' cambio(s) de costo pendientes de autorización.':'Inventario actualizado correctamente; sin variaciones de costo pendientes.','notice success');await loadBuyWorkflow();await openBuyReceiptWorkflow(receiptId)});
 }
 $('buyRefreshWorkflow')?.addEventListener('click',loadBuyWorkflow);
