@@ -758,7 +758,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
   <div class="buy-steps">
    <div class="buy-step active" id="buyStepCard1"><strong>1. Registrar boleta</strong><small>Proveedor, documento y datos generales</small></div>
    <div class="buy-step" id="buyStepCard2"><strong>2. Revisar productos y costos</strong><small>Vincular catálogo, presentación y comparar costos</small></div>
-   <div class="buy-step" id="buyStepCard3"><strong>3. Aprobar e ingresar</strong><small>Solo administrador: aplicar stock y costo de compra</small></div>
+   <div class="buy-step" id="buyStepCard3"><strong>3. Ingresar mercadería</strong><small>Inventario actualizado; solo costos distintos esperan autorización</small></div>
   </div>
   <div class="buy-work-card">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Boletas pendientes y recientes</strong><span id="buyWorkflowCount" class="buy-note">Cargando…</span></div>
@@ -780,23 +780,17 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
     <h3>Registrar compra por voz</h3>
     <label for="buySupplier">Proveedor</label>
     <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
-    <div class="buy-work-card buy-upload-card">
-     <div class="buy-section-kicker">PASO 1 · DOCUMENTO DE COMPRA</div><strong>Adjunta la boleta o factura</strong>
-     <p class="buy-note">Sube una fotografía o PDF legible. El dictado se habilita después de adjuntar el documento.</p>
-     <div class="buy-upload-actions"><button type="button" id="buyUpload">＋ Subir boleta o PDF</button><button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button></div>
-     <p id="buyFileName" class="buy-file-name">Aún no se ha adjuntado ningún documento.</p><div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
+    <div class="buy-section-kicker">PASO 1 · CARGAR BOLETA</div>
+     <div class="buy-upload-actions"><button type="button" id="buyUpload">＋ Subir boleta o PDF</button><button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button><span id="buyFileName" class="buy-file-name">Sin documento adjunto</span></div>
+     <div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
      <div class="buy-document-fields"><div><label for="buyDocumentNumber">Número de boleta</label><input id="buyDocumentNumber" placeholder="Número de documento"></div><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de la boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01" placeholder="0.00"></div></div>
      <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden"><button type="button" id="buyRunOcr" disabled class="secondary">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button type="button" id="buyAnalyzeText" class="hidden">Organizar productos</button>
-    </div>
-    <div class="buy-work-card buy-voice-card" style="margin:12px 0">
-     <div class="buy-section-kicker">PASO 2 · DICTADO GUIADO</div><strong>Registro guiado por voz</strong>
-     <p class="buy-note">Dicta en este orden: nombres de productos, cantidades y precios totales de línea. El sistema calcula el costo unitario.</p>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" id="buyGuidedMic">🎙️ Dictar producto</button><button type="button" class="secondary" id="buyGuidedNext">Pasar a cantidades →</button><button type="button" class="secondary" id="buyGuidedFinish">Finalizar y revisar</button></div>
+     <div class="buy-section-kicker" style="margin-top:18px">PASO 2 · REVISAR POR DICTADO</div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" id="buyGuidedMic" disabled>🎙️ Dictar producto</button><button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades →</button><button type="button" class="secondary" id="buyGuidedFinish" disabled>Finalizar y comparar</button></div>
      <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Adjunta primero la boleta.</p>
      <div class="buy-actions" style="display:none"><button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button></div>
      <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Adjunta primero la boleta para habilitar el dictado.</p><p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
-    </div>
-    <div id="buyParsedReview" class="buy-stat">
+     <div id="buyParsedReview" class="buy-stat">
      <strong>Tabla de productos</strong>
      <p class="buy-note">Agrega una fila y utiliza el micrófono de cada columna para completar los datos por separado.</p>
     </div>
@@ -1912,7 +1906,7 @@ async function openBuyReceiptWorkflow(receiptId){
  const canAdmin=role==='admin';
  const {data:costRequests}=await db.from('purchase_cost_change_requests').select('id,receipt_item_id,product_id,previous_unit_cost,proposed_unit_cost,status,reviewer_note').eq('receipt_id',receiptId).order('created_at',{ascending:false});
  let html='<div class="buy-work-card" id="buyReceiptDetail"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h4 style="margin:0">Boleta '+esc(r.document_number||'sin número')+'</h4><p class="buy-note">Etapa '+(Number(r.confirmed_step||0)+1)+' de 3 · '+money(r.total)+'</p></div><button type="button" class="secondary" id="buyCloseDetail">Cerrar detalle</button></div>';
- html+='<div class="buy-steps"><div class="buy-step '+(r.confirmed_step>=1?'done':'active')+'"><strong>1. Datos de la boleta</strong><small>'+(r.confirmed_step>=1?'Confirmados':'Pendientes')+'</small></div><div class="buy-step '+(r.confirmed_step>=2?'done':(r.confirmed_step>=1?'active':''))+'"><strong>2. Revisión y precios</strong><small>'+(r.confirmed_step>=2?'Revisión completada':(r.confirmed_step>=1?'En revisión':'Pendiente'))+'</small></div><div class="buy-step '+(r.processing_status==='approved'?'done':(r.confirmed_step>=2?'active':''))+'"><strong>3. Aprobación e inventario</strong><small>'+(r.processing_status==='approved'?'Ingresado':(canAdmin?'Pendiente de aprobación':'A la espera del administrador'))+'</small></div></div>';
+ html+='<div class="buy-steps"><div class="buy-step '+(r.confirmed_step>=1?'done':'active')+'"><strong>1. Datos de la boleta</strong><small>'+(r.confirmed_step>=1?'Confirmados':'Pendientes')+'</small></div><div class="buy-step '+(r.confirmed_step>=2?'done':(r.confirmed_step>=1?'active':''))+'"><strong>2. Revisión y comparación</strong><small>'+(r.confirmed_step>=2?'Revisión completada':(r.confirmed_step>=1?'En revisión':'Pendiente'))+'</small></div><div class="buy-step '+(r.processing_status==='approved'?'done':(r.confirmed_step>=2?'active':''))+'"><strong>3. Aprobación e inventario</strong><small>'+(r.processing_status==='approved'?'Ingresado':(canAdmin?'Pendiente de aprobación':'A la espera del administrador'))+'</small></div></div>';
  if(Number(r.confirmed_step)<1){html+='<p>Confirma proveedor, fecha, número e importe total de la boleta.</p><button type="button" id="buyConfirmStep1">Confirmar paso 1</button>'}
  else{
   html+='<p class="buy-note">Ingresa el precio total de boleta por producto. El sistema lo dividirá entre la cantidad y respetará el factor de la presentación seleccionada.</p>';
