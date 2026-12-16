@@ -821,8 +821,8 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
   <div class="buy-table-title"><span>🛒 Productos registrados</span><button type="button" class="secondary" id="buyEditRows">✎ Editar</button></div>
   <div id="buyParsedReview" class="buy-note" style="padding:12px">Sube la boleta y dicta los productos para completar la tabla.</div>
  </div>
- <div class="buy-status-banner verify"><span class="status-icon">🛡️</span><div><strong>Verificación: Todo coincide</strong><div>La información de la boleta y el registro es correcta.</div></div></div>
- <div class="buy-status-banner pending"><span class="status-icon">ⓘ</span><div><strong>Registro pendiente de autorización</strong><div>Si lo registró un vendedor, esta compra será revisada por el administrador para su aprobación e ingreso al inventario.</div></div></div>
+ <div class="buy-status-banner verify" id="buyVerificationStatus"><span class="status-icon">🛡️</span><div><strong>Verificación pendiente</strong><div>Sube la boleta, dicta los productos y revisa cantidades e importes en el paso 3.</div></div></div>
+ <div class="buy-status-banner pending" id="buyAuthorizationStatus"><span class="status-icon">ⓘ</span><div><strong>Decisión de costos pendiente</strong><div>El paso 3 indicará qué productos no tienen variación y cuáles requieren autorización del administrador.</div></div></div>
  <section class="buy-provider-card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Registro de proveedores</h3><span class="muted">Distribuidoras y contactos</span></div>
   <form id="buySupplierForm" class="buy-provider-form admin-only">
@@ -1590,6 +1590,10 @@ function renderBuyReceiptComparison(){
  });
  const costHtml='<div class="buy-work-card buy-cost-compare" style="margin-top:14px"><div class="buy-section-kicker">COMPARACIÓN DE COSTOS DE ADQUISICIÓN</div><strong>Resultado por producto antes de guardar</strong><p class="buy-note">El costo propuesto se convierte a unidad base usando el factor de la presentación elegida. No se modifican los precios minorista ni mayorista.</p><div class="tablewrap"><table><thead><tr><th>Producto</th><th>Presentación</th><th>Costo anterior / base</th><th>Nuevo costo / base</th><th>Variación</th><th>Decisión</th></tr></thead><tbody>'+costRows.map(x=>'<tr><td>'+esc(x.p?.name||x.r.description||'Sin producto vinculado')+'</td><td>'+esc(x.r.unitName||'Unidad base')+' × '+x.factor+'</td><td>'+(x.p?money(x.old):'—')+'</td><td>'+(x.valid?money(x.baseCost):'Por verificar')+'</td><td>'+(x.valid?money(x.baseCost-x.old)+' ('+(x.old?((x.baseCost-x.old)/x.old*100).toFixed(2)+'%':'sin costo previo')+')':'—')+'</td><td><span class="buy-status '+(!x.valid?'pending':x.changed&&role!=='admin'?'pending':'ok')+'">'+esc(x.status)+'</span></td></tr>').join('')+'</tbody></table></div><div class="buy-compare-summary"><span>Sin variación: <b>'+costRows.filter(x=>x.valid&&!x.changed&&role!=='admin').length+'</b></span><span>Para revisión admin: <b>'+costRows.filter(x=>x.valid&&x.changed&&role!=='admin').length+'</b></span><span>Por corregir: <b>'+costRows.filter(x=>!x.valid).length+'</b></span></div><div id="buyAdminCostQueue" style="margin-top:12px"></div></div>';
  host.insertAdjacentHTML('beforeend',html+costHtml);
+ const verification=$('buyVerificationStatus'),authorization=$('buyAuthorizationStatus');
+ const ocrComplete=rows.length>0&&rows.every(x=>x.nameOk&&x.qtyOk&&x.totalOk)&&totalOk;
+ if(verification){verification.classList.toggle('verify',ocrComplete);verification.innerHTML='<span class="status-icon">🛡️</span><div><strong>'+(ocrComplete?'Verificación: todo coincide':'Verificación: requiere revisión')+'</strong><div>'+(ocrComplete?'Los productos, cantidades e importes coinciden con la lectura de la boleta.':'Compara cada línea con la boleta original y corrige diferencias o datos ilegibles antes de confirmar.')+'</div></div>'}
+ if(authorization){const needs=costRows.filter(x=>x.valid&&x.changed&&role!=='admin').length,invalid=costRows.filter(x=>!x.valid).length;authorization.innerHTML='<span class="status-icon">ⓘ</span><div><strong>'+(invalid?'Hay productos por completar':needs?needs+' cambio(s) de costo para autorización':'Sin cambios de costo pendientes')+'</strong><div>'+(invalid?'Vincula productos y confirma cantidades, importes y presentaciones.':needs?'Las cantidades verificadas ingresarán al inventario; el costo anterior se conservará hasta que el administrador resuelva los cambios.':'Los productos se guardarán sin revisión de costo. El administrador aplicará directamente los costos si registra la compra.')+'</div></div>'}
  loadBuyCostReviewQueue();
 }
 async function loadBuyCostReviewQueue(){
@@ -1928,7 +1932,7 @@ async function analyzeBuyReceiptText(){
  const items=parseBuyReceiptLines($('buyOcrText').value);
  if(!items.length){box.innerHTML='<strong>No se detectaron líneas de productos</strong><p class="buy-note">Corrige el texto reconocido o vuelve a tomar la fotografía con mejor iluminación.</p>';return}
  box.innerHTML='<strong>Preparando '+items.length+' líneas para revisión…</strong>';
- const {data:catalog,error}=await db.from('products').select('id,name,code,barcode,stock,retail_price,wholesale_price,price').limit(2000);
+ const {data:catalog,error}=await db.from('products').select('id,name,code,barcode,stock,purchase_cost,retail_price,wholesale_price,price').limit(2000);
  if(error){box.innerHTML='<strong>No se pudo consultar el inventario</strong><p class="buy-note">'+esc(error.message)+'</p>';return}
  // No vincular automáticamente por similitud: OCR imperfecto puede asociar otro producto.
  // Se conserva la descripción reconocida y el administrador elige manualmente el producto correcto.
