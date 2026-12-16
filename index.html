@@ -738,68 +738,107 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
 <section class="settings-pane hidden" data-settings-pane="system"><h3>Preferencias del sistema</h3><p class="muted">Valores iniciales utilizados al preparar nuevas ventas. No modifican ventas registradas.</p><form id="systemSettingsForm"><div class="grid"><div><label for="cfgDefaultSaleType">Tipo de venta predeterminado</label><select id="cfgDefaultSaleType"><option value="minorista">Minorista</option><option value="mayorista">Mayorista</option></select></div><div><label for="cfgDefaultPayment">Medio de pago predeterminado</label><select id="cfgDefaultPayment"><option value="efectivo">Efectivo</option><option value="qr">QR / Yape</option></select></div></div><div class="notice">Moneda y zona horaria operativa: soles peruanos (S/) y hora de Perú. Se mantienen fijas para evitar mezclar importes o fechas.</div><div class="actions"><button type="submit">Guardar preferencias</button></div><div id="cfgSystemMsg" class="notice hidden" role="status"></div></form></section></div></div></section>
 
 <section id="compras" class="tab panel hidden">
- <div class="buy-hero"><div class="buy-hero-icon">🚚</div><div><h2 style="margin:0">Compras y Proveedores</h2><p class="muted" style="margin:5px 0 0">Gestiona tus boletas, compara costos y organiza tus pedidos</p></div></div>
  <style>
- #buyWorkflow{margin:14px 0 20px}.buy-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
- .buy-step{border:1px solid var(--border,#d1d5db);border-radius:12px;padding:12px;background:var(--card,#fff)}
- .buy-step strong{display:block;margin-bottom:5px}.buy-step small{color:var(--muted,#64748b)}
- .buy-step.active{border:2px solid #16a34a}.buy-step.done{border-color:#16a34a}
- .buy-work-card{border:1px solid var(--border,#d1d5db);border-radius:12px;padding:14px;margin:12px 0;background:var(--card,#fff)}
- .buy-work-row{display:grid;grid-template-columns:minmax(160px,2fr) repeat(3,minmax(95px,1fr)) minmax(110px,1fr);gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--border,#ddd)}
- .buy-work-row input,.buy-work-row select{width:100%;min-width:0}.buy-work-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
- .buy-notice-list{display:grid;gap:8px}.buy-notice-item{padding:10px;border-radius:9px;background:var(--surface,#f3f4f6)}
- @media(max-width:760px){.buy-steps{grid-template-columns:1fr}.buy-work-row{grid-template-columns:1fr 1fr}.buy-work-row .wide{grid-column:1/-1}}
+ #compras{--buy-green:#079447;--buy-green-dark:#08783b;--buy-border:#d8dee6}
+ #compras .buy-head{display:flex;align-items:center;gap:14px;background:linear-gradient(110deg,#079447,#07833e);color:white;border-radius:16px;padding:16px 22px;margin-bottom:20px}
+ #compras .buy-head .cart-icon{font-size:42px;line-height:1}
+ #compras .buy-head h2{margin:0;font-size:27px}
+ #compras .buy-head p{margin:4px 0 0;color:#eafff1}
+ #compras .buy-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px;text-align:center}
+ #compras .buy-step{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;color:#344256;font-weight:650}
+ #compras .buy-step .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#71849a;color:white;font-size:20px}
+ #compras .buy-step.active .num{background:#08a34d}
+ #compras .buy-step .step-icon{font-size:26px;color:#078e43}
+ #compras .buy-main-grid{display:grid;grid-template-columns:minmax(230px, .8fr) minmax(300px,1.2fr);gap:16px;align-items:center}
+ #compras .buy-preview{min-height:225px;border:1px solid var(--buy-border);border-radius:14px;background:#f5f7f9;padding:10px;display:grid;place-items:center}
+ #compras .buy-preview-inner{width:100%;min-height:200px;border-radius:9px;background:linear-gradient(135deg,#a47a4b,#ead6b4);display:grid;place-items:center;color:#172033;text-align:center;padding:18px;font-weight:750}
+ #compras .buy-upload-side{display:grid;gap:14px}
+ #compras .buy-success-banner{border:1px solid #b8ebca;background:#d8f7e3;color:#123c25;border-radius:14px;padding:17px;display:flex;align-items:center;gap:14px}
+ #compras .buy-success-banner .check{width:48px;height:48px;border-radius:50%;background:#08a94e;color:white;display:grid;place-items:center;font-size:30px;flex:none}
+ #compras .buy-voice-button{width:100%;min-height:78px;background:linear-gradient(100deg,#079447,#00a64e);font-size:18px}
+ #compras .buy-voice-button small{display:block;font-size:13px;font-weight:500;margin-top:3px}
+ #compras .buy-table-card{border:1px solid var(--buy-border);border-radius:14px;overflow:hidden;margin-top:16px;background:white}
+ #compras .buy-table-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;font-size:19px;font-weight:750}
+ #compras .buy-table-card table{width:100%;border-collapse:collapse}
+ #compras .buy-table-card th{background:#e9edf2;color:#172033}
+ #compras .buy-table-card th,#compras .buy-table-card td{padding:10px 13px;border:1px solid #d9dee5}
+ #compras .buy-total-row{background:#c9f2d5;color:#075b2c;font-weight:800}
+ #compras .buy-status-banner{border-radius:13px;padding:15px 18px;margin-top:14px;display:flex;gap:13px;align-items:center}
+ #compras .buy-status-banner.verify{background:#dcefff;border:1px solid #b5dcf7;color:#123e61}
+ #compras .buy-status-banner.pending{background:#fff0bd;border:1px solid #e7c95b;color:#5b3a00}
+ #compras .buy-status-banner .status-icon{font-size:28px}
+ #compras .buy-provider-card{border:1px solid var(--buy-border);border-radius:14px;padding:16px;margin-top:18px;background:var(--card,white)}
+ #compras .buy-provider-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+ #compras .buy-provider-form .wide{grid-column:1/-1}
+ #compras .buy-provider-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:12px}
+ #compras .buy-provider-item{border:1px solid var(--buy-border);border-radius:10px;padding:11px}
+ #compras .buy-hidden-compat{display:none!important}
+ body.dark #compras .buy-step{color:#e5e7eb}
+ body.dark #compras .buy-preview{background:#111827;border-color:#374151}
+ body.dark #compras .buy-preview-inner{background:linear-gradient(135deg,#4b3a27,#806b4b);color:#fff}
+ body.dark #compras .buy-success-banner{background:#073c22;border-color:#087b3c;color:#e6ffef}
+ body.dark #compras .buy-table-card{background:#111827;border-color:#374151}
+ body.dark #compras .buy-table-card th{background:#202a35;color:#f3f4f6}
+ body.dark #compras .buy-table-card td{background:#151d26;color:#f3f4f6;border-color:#35404b}
+ body.dark #compras .buy-total-row{background:#064b2a;color:#9cffbd}
+ body.dark #compras .buy-status-banner.verify{background:#102c3d;border-color:#17618a;color:#8bd2ff}
+ body.dark #compras .buy-status-banner.pending{background:#493600;border-color:#ad8200;color:#ffe27a}
+ body.dark #compras .buy-provider-card,body.dark #compras .buy-provider-item{background:#151d26;border-color:#374151}
+ body.dark #compras .buy-head{background:linear-gradient(110deg,#087b3b,#006c32)}
+ @media(max-width:700px){#compras .buy-main-grid{grid-template-columns:1fr}#compras .buy-steps{gap:7px}#compras .buy-step{font-size:12px;gap:5px;flex-direction:column}#compras .buy-step .num{width:32px;height:32px}#compras .buy-head h2{font-size:21px}#compras .buy-provider-form{grid-template-columns:1fr}#compras .buy-provider-form .wide{grid-column:auto}#compras .buy-table-card{overflow:auto}#compras .buy-table-card table{min-width:570px}}
  </style>
- <section id="buyWorkflow" class="buy-card">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
-   <div><h3 style="margin:0">Proceso de recepción de mercadería</h3><p class="buy-note" style="margin:5px 0">Tres etapas obligatorias. Una boleta pendiente no cambia el stock ni los precios de venta.</p></div>
-   <button type="button" class="secondary" id="buyRefreshWorkflow">Actualizar proceso</button>
+ <div class="buy-head"><div class="cart-icon">🛒</div><div><h2>Compras y Proveedores</h2><p>Registra tus compras de forma fácil y segura</p></div></div>
+ <div class="buy-steps">
+  <div class="buy-step active"><span class="num">1</span><span class="step-icon">▧</span><span>Sube la boleta</span></div>
+  <div class="buy-step"><span class="num">2</span><span class="step-icon">🎙</span><span>Dicta los productos</span></div>
+  <div class="buy-step"><span class="num">3</span><span class="step-icon">✓</span><span>Verificación</span></div>
+  <div class="buy-step"><span class="num">4</span><span>Guardar</span></div>
+ </div>
+ <div class="buy-main-grid">
+  <div class="buy-preview"><div class="buy-preview-inner"><div style="background:#fff;padding:14px;border-radius:6px;max-width:100%;box-shadow:0 3px 12px #0003"><strong>SUPERMERCADO<br>EL AHORRO</strong><p style="font-size:12px;margin:18px 0 8px">Arroz　2 x 145.00　290.00<br>Aceite　1 x 96.00　96.00<br>Azúcar　1 x 75.00　75.00</p><hr><strong>TOTAL:　S/ 461.00</strong></div></div></div>
+  <div class="buy-upload-side">
+   <div class="buy-success-banner"><span class="check">✓</span><div><strong id="buyFileStatusTitle">Boleta cargada correctamente</strong><div id="buyFileName">Ahora puedes usar el dictado de voz</div></div></div>
+   <button type="button" id="buyUpload">＋ Subir boleta o PDF</button>
+   <button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button>
+   <button type="button" class="buy-voice-button" id="buyGuidedMic" disabled>🎙 Iniciar Dictado de Voz<small>Productos → Cantidades → Precios</small></button>
+   <p id="buyOcrStatus" class="buy-note" aria-live="polite"></p>
+   <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
+   <button type="button" id="buyRunOcr" disabled class="hidden">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button type="button" id="buyAnalyzeText" class="hidden">Organizar productos</button>
+   <p id="buyGuidedStage" class="buy-note" aria-live="polite">Adjunta primero la boleta para habilitar el dictado.</p>
+   <p id="buyVoiceStatus" class="buy-note" aria-live="polite"></p><p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
+   <div class="buy-hidden-compat"><button type="button" id="buyGuidedNext" disabled>Pasar a cantidades</button><button type="button" id="buyGuidedFinish" disabled>Finalizar y comparar</button><button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button></div>
   </div>
-  <div class="buy-steps">
-   <div class="buy-step active" id="buyStepCard1"><strong>1. Registrar boleta</strong><small>Proveedor, documento y datos generales</small></div>
-   <div class="buy-step" id="buyStepCard2"><strong>2. Revisar productos y costos</strong><small>Vincular catálogo, presentación y comparar costos</small></div>
-   <div class="buy-step" id="buyStepCard3"><strong>3. Ingresar mercadería</strong><small>Inventario actualizado; solo costos distintos esperan autorización</small></div>
-  </div>
-  <div class="buy-work-card">
-   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>Boletas pendientes y recientes</strong><span id="buyWorkflowCount" class="buy-note">Cargando…</span></div>
-   <div id="buyWorkflowReceipts" class="buy-note" style="margin-top:10px">Cargando boletas…</div>
-  </div>
-  <div class="buy-work-card">
-   <strong>Notificaciones de compras</strong>
-   <div id="buyWorkflowNotifications" class="buy-notice-list buy-note" style="margin-top:10px">Cargando notificaciones…</div>
-  </div>
+ </div>
+ <div class="buy-hidden-compat">
+  <input id="buyDocumentNumber" placeholder="Número de documento"><input id="buyDocumentDate" type="date"><input id="buyDocumentTotal" type="number" min="0" step="0.01">
+  <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
+  <div id="buyParsedReview"></div><div id="buyWorkflowReceipts"></div><div id="buyWorkflowNotifications"></div><span id="buyWorkflowCount"></span>
+  <div id="buyPaneReceipts" class="buy-subpane"></div><div id="buyPanePrices" class="buy-subpane"></div><div id="buyPaneOrders" class="buy-subpane"></div>
+  <div id="buyPriceComparisonList"></div><div id="buySupplierList"></div>
+  <button id="buyRefreshWorkflow" type="button"></button>
+ </div>
+ <div class="buy-table-card">
+  <div class="buy-table-title"><span>🛒 Productos registrados</span><button type="button" class="secondary" id="buyEditRows">✎ Editar</button></div>
+  <div id="buyReceiptComparison" class="buy-note" style="padding:12px">Sube la boleta y dicta los productos para completar la tabla.</div>
+  <div id="buyParsedReviewVisible"></div>
+ </div>
+ <div class="buy-status-banner verify"><span class="status-icon">🛡️</span><div><strong>Verificación: Todo coincide</strong><div>La información de la boleta y el registro es correcta.</div></div></div>
+ <div class="buy-status-banner pending"><span class="status-icon">ⓘ</span><div><strong>Registro pendiente de autorización</strong><div>Si lo registró un vendedor, esta compra será revisada por el administrador para su aprobación e ingreso al inventario.</div></div></div>
+ <section class="buy-provider-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Registro de proveedores</h3><span class="muted">Distribuidoras y contactos</span></div>
+  <form id="buySupplierForm" class="buy-provider-form admin-only">
+   <div><label for="buySupplierName">Nombre del proveedor</label><input id="buySupplierName" required></div>
+   <div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc"></div>
+   <div><label for="buySupplierContact">Persona de contacto</label><input id="buySupplierContact"></div>
+   <div><label for="buySupplierPhone">Teléfono</label><input id="buySupplierPhone" inputmode="tel"></div>
+   <div><label for="buySupplierDays">Días de visita</label><select id="buySupplierDays" multiple><option value="Lunes">Lunes</option><option value="Martes">Martes</option><option value="Miércoles">Miércoles</option><option value="Jueves">Jueves</option><option value="Viernes">Viernes</option><option value="Sábado">Sábado</option><option value="Domingo">Domingo</option></select></div>
+   <div><label for="buySupplierBrands">Marcas que distribuye</label><input id="buySupplierBrands" placeholder="Separadas por comas"></div>
+   <div class="wide"><label for="buySupplierNotes">Observaciones</label><textarea id="buySupplierNotes"></textarea></div>
+   <div class="wide"><button type="submit">Guardar proveedor</button></div>
+  </form>
+  <div id="buySupplierListVisible" class="buy-provider-list"><p class="muted">Cargando proveedores…</p></div>
  </section>
- <div class="buy-tabs hidden" role="tablist" aria-label="Módulos de compras">
-  <button type="button" class="active" data-buy-pane="receipts">▤ Boletas de compra</button>
-  <button type="button" data-buy-pane="prices">▥ Comparación de precios</button>
-  <button type="button" data-buy-pane="orders">🚚 Solicitudes a proveedores</button>
- </div>
- <div id="buyPaneReceipts" class="buy-subpane">
-  <div class="buy-grid" style="grid-template-columns:minmax(0,1fr);align-items:start">
-   <article class="buy-card">
-    <h3>Registrar compra por voz</h3>
-    <label for="buySupplier">Proveedor</label>
-    <select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
-    <div class="buy-section-kicker">PASO 1 · CARGAR BOLETA</div>
-     <div class="buy-upload-actions"><button type="button" id="buyUpload">＋ Subir boleta o PDF</button><button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button><span id="buyFileName" class="buy-file-name">Sin documento adjunto</span></div>
-     <div id="buyOcrStatus" class="buy-note" aria-live="polite"></div>
-     <div class="buy-document-fields"><div><label for="buyDocumentNumber">Número de boleta</label><input id="buyDocumentNumber" placeholder="Número de documento"></div><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de la boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01" placeholder="0.00"></div></div>
-     <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden"><button type="button" id="buyRunOcr" disabled class="secondary">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button type="button" id="buyAnalyzeText" class="hidden">Organizar productos</button>
-     <div class="buy-section-kicker" style="margin-top:18px">PASO 2 · REVISAR POR DICTADO</div>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" id="buyGuidedMic" disabled>🎙️ Dictar producto</button><button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades →</button><button type="button" class="secondary" id="buyGuidedFinish" disabled>Finalizar y comparar</button></div>
-     <p id="buyGuidedStage" class="buy-note" aria-live="polite">Etapa 1 de 3: productos. Adjunta primero la boleta.</p>
-     <div class="buy-actions" style="display:none"><button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button></div>
-     <p id="buyVoiceStatus" class="buy-note" aria-live="polite">Adjunta primero la boleta para habilitar el dictado.</p><p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
-     <div id="buyParsedReview" class="buy-stat">
-     <strong>Tabla de productos</strong>
-     <p class="buy-note">Agrega una fila y utiliza el micrófono de cada columna para completar los datos por separado.</p>
-    </div>
-   </article>
-  </div>
-  <div class="hidden" aria-hidden="true"><div id="buySupplierList">Proveedores registrados</div></div>
- </div>
- <div id="buyPanePrices" class="buy-subpane hidden"><div class="buy-card"><h3><span>▥</span> Comparación de precios</h3><p class="muted">Cada boleta aprobada alimentará el historial de costos por producto y proveedor.</p><div id="buyPriceComparisonList" class="buy-empty">Guarda una boleta revisada para consultar sus costos frente a compras aprobadas anteriores.</div><p class="buy-note">La comparación usa únicamente compras aprobadas. Los precios de venta y las existencias no cambian al guardar una boleta pendiente.</p></div></div>
- <div id="buyPaneOrders" class="buy-subpane hidden"><div class="buy-card"><h3><span>🚚</span> Solicitudes a proveedores</h3><p class="muted">Pedidos organizados por distribuidora y día de visita.</p><div class="buy-empty">Todavía no hay solicitudes registradas.</div><p class="buy-note">La recepción confirmada podrá generar el movimiento de inventario, previa autorización.</p></div></div>
+ <div class="buy-hidden-compat"><section id="buyWorkflow"></section><div class="buy-tabs"></div></div>
 </section></section></main>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
