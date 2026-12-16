@@ -1592,18 +1592,31 @@ function renderBuyReceiptReview(rows,catalog){
  const imagePreview=window.__buyReceiptImageUrl?'<img src="'+window.__buyReceiptImageUrl+'" alt="Fotografía original de la boleta" style="display:block;max-width:100%;max-height:320px;object-fit:contain;margin:10px auto;border-radius:8px">':'';
  box.innerHTML='<strong>Lectura de la boleta · '+rows.length+' líneas candidatas</strong><p class="buy-note">La descripción OCR se conserva como aparece reconocida. Las cantidades ausentes no se completan automáticamente. Contrasta cada fila con la fotografía original antes de guardar.</p>'+imagePreview+
  (mismatch?'<p class="buy-note" style="color:#b45309"><strong>Atención:</strong> la suma de líneas ('+money(totalRead)+') no coincide con el total de boleta ('+money(documentTotal)+').</p>':'')+
- '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Producto · micrófono</th><th>Cantidad · micrófono</th><th>Precio total · micrófono</th><th>Costo unitario calculado</th><th>Costo anterior</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
+ '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Producto</th><th>Cantidad</th><th>Total de línea</th><th>Presentación</th><th>Costo por presentación</th><th>Vincular catálogo</th><th>Revisión</th></tr></thead><tbody>'+
  rows.map((x,i)=>'<tr>'+
  '<td><div style="display:flex;gap:4px"><input data-buy-row="'+i+'" data-buy-field="description" value="'+esc(x.description)+'" aria-label="Producto" placeholder="Nombre del producto" style="min-width:125px;width:100%"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="description">🎙️</button></div></td>'+
  '<td><div style="display:flex;gap:4px"><input type="number" min="0.001" step="0.001" data-buy-row="'+i+'" data-buy-field="quantity" value="'+(x.quantity??'')+'" aria-label="Cantidad" style="width:75px"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="quantity">🎙️</button></div></td>'+
  '<td><div style="display:flex;gap:4px"><input type="number" min="0.01" step="0.01" data-buy-row="'+i+'" data-buy-field="total" value="'+(x.total===null||x.total===undefined?'':Number(x.total).toFixed(2))+'" aria-label="Precio total de boleta" placeholder="S/ 0.00" style="width:85px"><button type="button" class="secondary" data-buy-mic="'+i+'" data-buy-mic-field="total">🎙️</button></div></td>'+
  '<td>S/ <span data-buy-unit="'+i+'">'+(x.unitCost===null||x.unitCost===undefined?'Por calcular':Number(x.unitCost).toFixed(4))+'</span></td>'+
- '<td><span data-buy-previous="'+i+'">Vincula un producto</span></td>'+
+ '<td><select data-buy-row="'+i+'" data-buy-field="unitId" style="min-width:120px" disabled><option value="">Unidad base</option></select></td>'+
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
  '<td><span data-buy-review="'+i+'" class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview||x.amountNeedsReview?(x.reviewReason||'Datos por confirmar'):'Verificar con foto')+'</span></td>'+
  '</tr>').join('')+'</tbody></table></div>'+
  '<div class="buy-actions" style="margin-top:12px"><button type="button" class="secondary" id="buyAddManualRow">+ Agregar producto manualmente</button><button type="button" id="buySavePending">Guardar boleta pendiente</button></div>'+
  '<p class="buy-note">No se modifican existencias, costos ni precios de venta al leer o guardar esta boleta pendiente.</p>';
+ const loadRowUnits=async(i,productId)=>{
+  const row=window.__buyReceiptRows?.[i],select=box.querySelector('[data-buy-row="'+i+'"][data-buy-field="unitId"]');
+  if(!row||!select)return;
+  select.innerHTML='<option value="">Unidad base</option>';select.disabled=!productId||productId==='__new__';
+  row.unitId=null;row.unitFactor=1;row.unitName='unidad base';
+  if(!productId||productId==='__new__'){renderBuyReceiptComparison();return}
+  const {data,error}=await db.from('product_units').select('id,unit_name,factor_to_base,is_base').eq('product_id',productId).eq('is_active',true).order('is_base',{ascending:false});
+  if(error){$('buyVoiceStatus').textContent='No se pudieron cargar las presentaciones del producto: '+error.message;return}
+  (data||[]).forEach(u=>{const opt=document.createElement('option');opt.value=u.id;opt.textContent=u.unit_name+' (×'+Number(u.factor_to_base)+')';opt.dataset.factor=String(u.factor_to_base);opt.dataset.name=u.unit_name;select.appendChild(opt)});
+  const base=(data||[]).find(u=>u.is_base);
+  if(base){row.unitId=base.id;row.unitFactor=Number(base.factor_to_base)||1;row.unitName=base.unit_name;select.value=base.id}
+  select.disabled=false;renderBuyReceiptComparison();
+ };
  const refreshRow=i=>{
   const row=window.__buyReceiptRows?.[i];if(!row)return;
   row.quantityNeedsReview=!(Number(row.quantity)>0);
@@ -1642,13 +1655,18 @@ function renderBuyReceiptReview(rows,catalog){
   const i=Number(el.dataset.buyRow),field=el.dataset.buyField;
   el.addEventListener(field==='productId'?'change':'input',()=>{
    const row=window.__buyReceiptRows?.[i];if(!row)return;
+   if(field==='unitId'){
+    const option=el.selectedOptions[0];row.unitId=el.value||null;row.unitFactor=Number(option?.dataset.factor||1);row.unitName=option?.dataset.name||'unidad base';renderBuyReceiptComparison();return;
+   }
    row[field]=field==='description'?el.value:(el.value===''?null:Number(el.value));
-   if(field==='quantity'||field==='total')refreshRow(i);
+   if(field==='quantity'||field==='total'){refreshRow(i);renderBuyReceiptComparison();}
    if(field==='productId'){
     row.productId=el.value||null;
     const product=(catalog||[]).find(p=>p.id===row.productId);
     const prev=box.querySelector('[data-buy-previous="'+i+'"]');
     if(prev)prev.textContent=row.productId==='__new__'?'Producto nuevo · sin historial':(product?'S/ '+Number(product.purchase_cost||0).toFixed(4):'Vincula un producto');
+    loadRowUnits(i,row.productId);
+    renderBuyReceiptComparison();
    }
   });
  });
@@ -1867,6 +1885,7 @@ async function saveBuyReceiptPending(){
    quantity:Number(x.quantity),line_total:Number(x.total),
    unit_cost:Number(x.total)/Number(x.quantity),
    matched_product_id:x.productId&&x.productId!=='__new__'?x.productId:null,
+   unit_id:x.unitId||null,
    match_status:x.productId==='__new__'?'new_product':(x.productId?'matched':'pending')
   }));
   const {error:itemError}=await db.from('purchase_receipt_items').insert(items);
