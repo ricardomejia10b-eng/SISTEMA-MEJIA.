@@ -1763,7 +1763,7 @@ function updateBuyGuidedUI(){
  if(!mic||!next||!finish||!label)return;
  const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
- const stepIndex=buyGuidedStage==='products'?1:buyGuidedStage==='quantities'?2:3;
+ const stepIndex=window.__buyComparisonReady?4:(buyGuidedStage==='products'?1:buyGuidedStage==='quantities'?2:3);
  document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===stepIndex-1);el.classList.toggle('done',i<stepIndex-1||(i===2&&window.__buyComparisonReady===true));});
  const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
