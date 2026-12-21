@@ -744,6 +744,19 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  #compras .buy-head .cart-icon{font-size:42px;line-height:1}
  #compras .buy-head h2{margin:0;font-size:27px}
  #compras .buy-head p{margin:4px 0 0;color:#eafff1}
+ #compras .buy-head{position:relative}
+ #compras .buy-head-copy{flex:1}
+ #compras .buy-head-action{margin-left:auto;background:#fff;color:#08783b;border:1px solid #d6f7e2;white-space:nowrap}
+ #compras #buyPurchaseView[hidden],#compras #buyProviderView[hidden]{display:none!important}
+ #compras .buy-steps .buy-step{opacity:.58}
+ #compras .buy-steps .buy-step.active{opacity:1}
+ #compras .buy-steps .buy-step.done .num{background:#079447}
+ #compras .buy-steps .buy-step.done{opacity:1}
+ #compras .buy-cost-compare{border-top:1px solid var(--buy-border);padding:12px}
+ #compras .buy-compare-summary{display:flex;gap:16px;flex-wrap:wrap;padding:10px;background:#eef8f1;border-radius:9px}
+ body.dark #compras .buy-compare-summary{background:#092f1d;color:#a6f4c1}
+ @media(max-width:700px){#compras .buy-head{flex-wrap:wrap}#compras .buy-head-action{width:100%;margin:8px 0 0}}
+
  #compras .buy-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px;text-align:center}
  #compras .buy-step{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;color:#344256;font-weight:650}
  #compras .buy-step .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#71849a;color:white;font-size:20px}
@@ -787,7 +800,8 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  body.dark #compras .buy-head{background:linear-gradient(110deg,#087b3b,#006c32)}
  @media(max-width:700px){#compras .buy-main-grid{grid-template-columns:1fr}#compras .buy-steps{gap:7px}#compras .buy-step{font-size:12px;gap:5px;flex-direction:column}#compras .buy-step .num{width:32px;height:32px}#compras .buy-head h2{font-size:21px}#compras .buy-provider-form{grid-template-columns:1fr}#compras .buy-provider-form .wide{grid-column:auto}#compras .buy-table-card{overflow:auto}#compras .buy-table-card table{min-width:570px}}
  </style>
- <div class="buy-head"><div class="cart-icon">🛒</div><div><h2>Compras y Proveedores</h2><p>Registra tus compras de forma fácil y segura</p></div></div>
+ <div class="buy-head"><div class="cart-icon">🛒</div><div class="buy-head-copy"><h2>Compras y Proveedores</h2><p>Registra tus compras de forma fácil y segura</p></div><button type="button" id="buyShowProviders" class="buy-head-action">Registrar proveedores</button></div>
+ <div id="buyPurchaseView">
  <div class="buy-steps">
   <div class="buy-step active"><span class="num">1</span><span class="step-icon">▧</span><span>Sube la boleta</span></div>
   <div class="buy-step"><span class="num">2</span><span class="step-icon">🎙</span><span>Dicta los productos</span></div>
@@ -823,8 +837,9 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  </div>
  <div class="buy-status-banner verify" id="buyVerificationStatus"><span class="status-icon">🛡️</span><div><strong>Verificación pendiente</strong><div>Sube la boleta, dicta los productos y revisa cantidades e importes en el paso 3.</div></div></div>
  <div class="buy-status-banner pending" id="buyAuthorizationStatus"><span class="status-icon">ⓘ</span><div><strong>Decisión de costos pendiente</strong><div>El paso 3 indicará qué productos no tienen variación y cuáles requieren autorización del administrador.</div></div></div>
- <section class="buy-provider-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Registro de proveedores</h3><span class="muted">Distribuidoras y contactos</span></div>
+ </div>
+ <section class="buy-provider-card" id="buyProviderView" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">Registro de proveedores</h3><span class="muted">Distribuidoras y contactos</span></div><button type="button" class="secondary" id="buyBackToPurchase">Volver a Compras</button></div>
   <form id="buySupplierForm" class="buy-provider-form admin-only">
    <div><label for="buySupplierName">Nombre del proveedor</label><input id="buySupplierName" required></div>
    <div><label for="buySupplierRuc">RUC</label><input id="buySupplierRuc"></div>
@@ -1298,7 +1313,7 @@ document.querySelectorAll('#compras [data-buy-pane]').forEach(b=>b.addEventListe
 }));
 $('buyUpload')?.addEventListener('click',()=>$('buyFile').click());
 $('buyFile')?.addEventListener('change',e=>{
-  window.__buyOcrRows=[];window.__buyReceiptRows=[];window.__buyDictationStarted=false;buyGuidedStage='products';buyGuidedIndex=0;
+  window.__buyOcrRows=[];window.__buyReceiptRows=[];window.__buyDictationStarted=false;window.__buyComparisonReady=false;buyGuidedStage='products';buyGuidedIndex=0;
  const file=e.target.files?.[0];
  $('buyFileName').textContent=file?'Documento seleccionado: '+file.name:'Aún no se ha adjuntado ningún documento.';
  $('buyRunOcr').disabled=!file;
@@ -1748,6 +1763,8 @@ function updateBuyGuidedUI(){
  if(!mic||!next||!finish||!label)return;
  const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
+ const stepIndex=buyGuidedStage==='products'?1:buyGuidedStage==='quantities'?2:3;
+ document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===stepIndex-1);el.classList.toggle('done',i<stepIndex-1||(i===2&&window.__buyComparisonReady===true));});
  const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
@@ -1773,6 +1790,7 @@ $('buyGuidedFinish')?.addEventListener('click',()=>{
  rows.forEach(r=>{r.unitCost=Number(r.total)/Number(r.quantity);r.quantityNeedsReview=false;r.amountNeedsReview=false;r.reviewReason='Dictado por etapas; revisar antes de guardar.'});
  renderBuyReceiptReview(rows,window.__buyCatalog||[]);
  renderBuyReceiptComparison();
+ window.__buyComparisonReady=true;updateBuyGuidedUI();
  $('buyVoiceStatus').textContent='Registro completo. Compara la tabla dictada con el documento y corrige toda diferencia antes de guardar.';
  $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
 });
@@ -1945,6 +1963,14 @@ $('buyAnalyzeText')?.addEventListener('click',analyzeBuyReceiptText);
 $('buyOcrText')?.addEventListener('change',analyzeBuyReceiptText);
 
 $('buyDocumentDate').value=localDateISO();
+$('buyShowProviders')?.addEventListener('click',()=>{
+ $('buyPurchaseView').hidden=true;$('buyProviderView').hidden=false;
+ $('buyShowProviders').textContent='Volver a Compras';
+});
+$('buyBackToPurchase')?.addEventListener('click',()=>{
+ $('buyProviderView').hidden=true;$('buyPurchaseView').hidden=false;
+ $('buyShowProviders').textContent='Registrar proveedores';
+});
 async function loadBuySuppliers(){
  const list=$('buySupplierListVisible');if(!list)return;
  const {data,error}=await db.from('suppliers').select('id,name,tax_id,contact_name,phone,visit_days,brands,is_active').order('name');
