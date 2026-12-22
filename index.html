@@ -757,6 +757,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  body.dark #compras .buy-compare-summary{background:#092f1d;color:#a6f4c1}
  @media(max-width:700px){#compras .buy-head{flex-wrap:wrap}#compras .buy-head-action{width:100%;margin:8px 0 0}}
 
+ #compras .buy-flow-stage.hidden{display:none!important}
  #compras .buy-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px;text-align:center}
  #compras .buy-step{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;color:#344256;font-weight:650}
  #compras .buy-step .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#71849a;color:white;font-size:20px}
@@ -1741,7 +1742,7 @@ function updateBuyGuidedUI(){
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
  const stepIndex=window.__buyComparisonReady?4:(window.__buyDictationStarted?(buyGuidedStage==='products'?2:buyGuidedStage==='quantities'?2:3):1);
  document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===stepIndex-1);el.classList.toggle('done',i<stepIndex-1||(i===2&&window.__buyComparisonReady===true));});
- const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;const proceed=$('buyToDictation');if(proceed)proceed.disabled=!(ready&&!!$('buySupplier')?.value);
+ const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;const rows=window.__buyReceiptRows||[];const complete=rows.length>0&&rows.every(r=>r.description?.trim()&&Number(r.quantity)>0&&Number(r.total)>0);finish.disabled=!ready||!complete;const proceed=$('buyToDictation');if(proceed)proceed.disabled=!(ready&&!!$('buySupplier')?.value);
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
 updateBuyGuidedUI();
@@ -1766,7 +1767,9 @@ $('buyGuidedNext')?.addEventListener('click',()=>{
 });
 $('buyGuidedFinish')?.addEventListener('click',()=>{
  const rows=window.__buyReceiptRows||[];
- if(rows.some(r=>!r.description?.trim()||!(Number(r.quantity)>0)||!(Number(r.total)>0))){$('buyVoiceStatus').textContent='Faltan datos. Completa todas las cantidades y precios.';return}
+ if(!rows.length){$('buyVoiceStatus').textContent='Primero dicta al menos un producto.';return}
+ const missing=rows.findIndex(r=>!r.description?.trim()||!(Number(r.quantity)>0)||!(Number(r.total)>0));
+ if(missing>=0){const r=rows[missing];$('buyVoiceStatus').textContent='Falta completar '+(r.description||'el producto '+(missing+1))+': '+(!(Number(r.quantity)>0)?'cantidad': 'precio total')+'. Completa ese dato para continuar.';return}
  rows.forEach(r=>{r.unitCost=Number(r.total)/Number(r.quantity);r.quantityNeedsReview=false;r.amountNeedsReview=false;r.reviewReason='Dictado por etapas; revisar antes de guardar.'});
  renderBuyReceiptReview(rows,window.__buyCatalog||[]);
  renderBuyReceiptComparison();
