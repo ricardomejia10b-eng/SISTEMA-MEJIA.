@@ -1247,8 +1247,7 @@ if(buyContext?.mode==='guided'){
  if(!row){notice('globalMsg','El producto se creó, pero no se encontró su línea de compra. No lo vuelvas a crear; vuelve a Compras y revisa la línea.','notice danger');return}
  row.productId=productId;row.unitId=unitRow.id;row.unitName=unitRow.unit_name;row.unitFactor=Number(unitRow.factor_to_base)||1;
  window.__buyCatalog=[...(window.__buyCatalog||[]),{id:productId,name:payload.name,purchase_cost:0,retail_price:payload.retail_price,wholesale_price:payload.wholesale_price}];
- window.__buyNewProductContext=null;document.querySelector('[data-tab="compras"]')?.click();
- renderBuyReceiptReview(rows,window.__buyCatalog);renderBuyReceiptComparison();notice('globalMsg','Producto registrado y vinculado a la compra. El stock se ingresará al confirmar la compra.','notice success');
+ window.__buyNewProductContext=null;renderBuyReceiptReview(rows,window.__buyCatalog);renderBuyReceiptComparison();document.querySelector('[data-tab="productos"]')?.click();notice('globalMsg','Producto registrado y vinculado a la línea de compra. Revisa su ficha en Productos; luego vuelve a Compras para finalizar la verificación y guardar la compra. El stock se ingresará al confirmar la compra.','notice success');
 }else if(buyContext){window.__buyNewProductContext=null;const {data:unitRow,error:unitError}=await db.from('product_units').select('id').eq('product_id',productId).eq('unit_name',buyContext.purchaseUnit).eq('is_active',true).maybeSingle();
 if(unitError||!unitRow){notice('globalMsg','El producto se creó, pero no se encontró la presentación comprada. No lo vuelvas a crear; revisa sus equivalencias.','notice danger');return}
 const {error:linkError}=await db.rpc('update_purchase_receipt_item_review',{p_item_id:buyContext.itemId,p_product_id:productId,p_unit_id:unitRow.id,p_quantity:buyContext.quantity,p_unit_cost:buyContext.lineTotal/buyContext.quantity});
