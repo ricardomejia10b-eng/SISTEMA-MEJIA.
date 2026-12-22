@@ -1627,7 +1627,7 @@ function renderBuyReceiptReview(rows,catalog){
  '<td><select data-buy-row="'+i+'" data-buy-field="productId" style="min-width:150px">'+productOptions+'</select></td>'+
  '<td><span data-buy-review="'+i+'" class="buy-note" style="color:#b45309">'+(x.quantityNeedsReview||x.amountNeedsReview?(x.reviewReason||'Datos por confirmar'):'Verificar con foto')+'</span></td>'+
  '</tr>').join('')+'</tbody></table></div>'+
- '<div class="buy-actions" style="margin-top:12px"><button type="button" class="secondary" id="buyAddManualRow">+ Agregar producto manualmente</button><button type="button" id="buySavePending">Guardar boleta pendiente</button></div>'+
+ '<div class="buy-actions" style="margin-top:12px"><button type="button" class="secondary" id="buyAddManualRow">+ Agregar producto manualmente</button></div>'+
  '<p class="buy-note">No se modifican existencias, costos ni precios de venta al leer o guardar esta boleta pendiente.</p>';
  const loadRowUnits=async(i,productId)=>{
   const row=window.__buyReceiptRows?.[i],select=box.querySelector('[data-buy-row="'+i+'"][data-buy-field="unitId"]');
@@ -1697,7 +1697,6 @@ function renderBuyReceiptReview(rows,catalog){
  });
  rows.forEach((row,i)=>{if(row.quantity!==null&&row.quantity!==undefined)refreshRow(i)});
  $('buyAddManualRow')?.addEventListener('click',()=>{const current=window.__buyReceiptRows||[];current.push({description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,rawText:'Ingreso manual',rawLines:[],productId:null});renderBuyReceiptReview(current,window.__buyCatalog||catalog||[]);});
- $('buySavePending')?.addEventListener('click',saveBuyReceiptPending);
  renderBuyReceiptComparison();
 }
 // Dictado local del navegador: no utiliza servicios externos ni escribe en inventario.
