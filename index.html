@@ -1741,7 +1741,7 @@ function updateBuyGuidedUI(){
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
  const stepIndex=window.__buyComparisonReady?4:(window.__buyDictationStarted?(buyGuidedStage==='products'?2:buyGuidedStage==='quantities'?2:3):1);
  document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===stepIndex-1);el.classList.toggle('done',i<stepIndex-1||(i===2&&window.__buyComparisonReady===true));});
- const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;
+ const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;const proceed=$('buyToDictation');if(proceed)proceed.disabled=!(ready&&!!$('buySupplier')?.value);
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
 updateBuyGuidedUI();
