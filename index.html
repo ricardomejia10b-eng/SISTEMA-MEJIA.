@@ -808,35 +808,10 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
   <div class="buy-step"><span class="num">3</span><span class="step-icon">✓</span><span>Verificación</span></div>
   <div class="buy-step"><span class="num">4</span><span>Guardar</span></div>
  </div>
- <div class="buy-main-grid">
-  <div class="buy-preview"><div class="buy-preview-inner"><div style="background:#fff;padding:14px;border-radius:6px;max-width:100%;box-shadow:0 3px 12px #0003"><strong>SUPERMERCADO<br>EL AHORRO</strong><p style="font-size:12px;margin:18px 0 8px">Arroz　2 x 145.00　290.00<br>Aceite　1 x 96.00　96.00<br>Azúcar　1 x 75.00　75.00</p><hr><strong>TOTAL:　S/ 461.00</strong></div></div></div>
-  <div class="buy-upload-side">
-   <label for="buySupplier">Proveedor de esta compra</label><select id="buySupplier"><option value="">Selecciona un proveedor</option></select>
-   <div class="buy-document-fields"><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de la boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label for="buyDocumentNumber">Número de boleta</label><input id="buyDocumentNumber" placeholder="Número de documento"></div></div>
-   <div class="buy-success-banner"><span class="check">✓</span><div><strong id="buyFileStatusTitle">Boleta cargada correctamente</strong><div id="buyFileName">Ahora puedes usar el dictado de voz</div></div></div>
-   <button type="button" id="buyUpload">＋ Subir boleta o PDF</button>
-   <button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button>
-   <button type="button" class="buy-voice-button" id="buyGuidedMic" disabled>🎙 Iniciar Dictado de Voz<small>Productos → Cantidades → Precios</small></button>
-   <p id="buyOcrStatus" class="buy-note" aria-live="polite"></p>
-   <input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden">
-   <button type="button" id="buyRunOcr" disabled class="hidden">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button type="button" id="buyAnalyzeText" class="hidden">Organizar productos</button>
-   <p id="buyGuidedStage" class="buy-note" aria-live="polite">Adjunta primero la boleta para habilitar el dictado.</p>
-   <p id="buyVoiceStatus" class="buy-note" aria-live="polite"></p><p id="buyVoiceTranscript" class="buy-note" aria-live="polite"></p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades</button><button type="button" class="secondary" id="buyGuidedFinish" disabled>Finalizar y comparar</button></div><div class="buy-hidden-compat"><button type="button" id="buyVoiceStart">Iniciar micrófono</button><button type="button" id="buyVoiceStop" disabled>Detener</button></div>
-  </div>
- </div>
- <div class="buy-hidden-compat">
-  <div id="buyWorkflowReceipts"></div><div id="buyWorkflowNotifications"></div><span id="buyWorkflowCount"></span>
-  <div id="buyPaneReceipts" class="buy-subpane"></div><div id="buyPanePrices" class="buy-subpane"></div><div id="buyPaneOrders" class="buy-subpane"></div>
-  <div id="buyPriceComparisonList"></div><div id="buySupplierList"></div>
-  <button id="buyRefreshWorkflow" type="button"></button>
- </div>
- <div class="buy-table-card">
-  <div class="buy-table-title"><span>🛒 Productos registrados</span><button type="button" class="secondary" id="buyEditRows">✎ Editar</button></div>
-  <div id="buyParsedReview" class="buy-note" style="padding:12px">Sube la boleta y dicta los productos para completar la tabla.</div>
- </div>
- <div class="buy-status-banner verify" id="buyVerificationStatus"><span class="status-icon">🛡️</span><div><strong>Verificación pendiente</strong><div>Sube la boleta, dicta los productos y revisa cantidades e importes en el paso 3.</div></div></div>
- <div class="buy-status-banner pending" id="buyAuthorizationStatus"><span class="status-icon">ⓘ</span><div><strong>Decisión de costos pendiente</strong><div>El paso 3 indicará qué productos no tienen variación y cuáles requieren autorización del administrador.</div></div></div>
+ <section class="buy-flow-stage" id="buyStage1"><h3>1. Cargar boleta</h3><p class="buy-note">Selecciona proveedor y adjunta la boleta original.</p><div class="buy-main-grid"><div class="buy-preview"><div class="buy-preview-inner">VISTA PREVIA DE BOLETA</div></div><div class="buy-upload-side"><label for="buySupplier">Proveedor</label><select id="buySupplier"><option value="">Selecciona un proveedor</option></select><div class="buy-document-fields"><div><label for="buyDocumentDate">Fecha de compra</label><input id="buyDocumentDate" type="date"></div><div><label for="buyDocumentTotal">Total de boleta (S/)</label><input id="buyDocumentTotal" type="number" min="0" step="0.01"></div><div><label for="buyDocumentNumber">Número de boleta</label><input id="buyDocumentNumber"></div></div><div class="buy-success-banner"><span class="check">✓</span><div><strong id="buyFileStatusTitle">Esperando documento</strong><div id="buyFileName">Adjunta la boleta para continuar.</div></div></div><button type="button" id="buyUpload">＋ Subir boleta o PDF</button><button type="button" class="secondary" id="buyScan">📷 Tomar fotografía</button><p id="buyOcrStatus" class="buy-note"></p><input id="buyFile" type="file" accept="application/pdf,image/*" class="hidden"><button id="buyRunOcr" disabled class="hidden">Leer documento</button><textarea id="buyOcrText" class="hidden"></textarea><button id="buyAnalyzeText" class="hidden">Organizar productos</button></div></div><div class="actions"><button type="button" id="buyToDictation" disabled>Continuar al dictado →</button></div></section>
+<section class="buy-flow-stage hidden" id="buyStage2"><h3>2. Dictar productos, cantidades y precios</h3><p class="buy-note">La tabla se crea progresivamente al dictar nombres, cantidades y totales.</p><button type="button" class="buy-voice-button" id="buyGuidedMic" disabled>🎙 Iniciar Dictado de Voz<small>Productos → Cantidades → Precios</small></button><p id="buyGuidedStage" class="buy-note">Adjunta primero la boleta.</p><p id="buyVoiceStatus" class="buy-note"></p><p id="buyVoiceTranscript" class="buy-note"></p><div class="buy-actions"><button type="button" class="secondary" id="buyGuidedNext" disabled>Pasar a cantidades</button><button type="button" id="buyGuidedFinish" disabled>Finalizar y comparar</button></div><div class="buy-hidden-compat"><button id="buyVoiceStart">Iniciar micrófono</button><button id="buyVoiceStop" disabled>Detener</button></div><div class="buy-table-card"><div class="buy-table-title"><span>Productos dictados</span><button type="button" class="secondary" id="buyEditRows">Editar</button></div><div id="buyParsedReview" class="buy-note">La tabla aparecerá al dictar.</div></div></section>
+<section class="buy-flow-stage hidden" id="buyStage3"><h3>3. Verificación con la boleta</h3><p class="buy-note">Compara nombre, cantidad e importe contra el documento original.</p><div id="buyComparisonReview"></div><div class="buy-status-banner verify" id="buyVerificationStatus"><span class="status-icon">🛡️</span><div><strong>Verificación pendiente</strong><div>Completa la comparación.</div></div></div><div class="buy-status-banner pending" id="buyAuthorizationStatus"><span class="status-icon">ⓘ</span><div><strong>Autorizaciones</strong><div>Se indicarán los productos nuevos y cambios de costo.</div></div></div><div class="actions"><button type="button" class="secondary" id="buyBackToDictation">← Volver al dictado</button><button type="button" id="buyToSave">Continuar a guardar →</button></div></section>
+<section class="buy-flow-stage hidden" id="buyStage4"><h3>4. Guardar compra</h3><p class="buy-note">Los precios minoristas y mayoristas no se modifican automáticamente.</p><div id="buyFinalSummary" class="buy-compare-summary">Resumen pendiente.</div><div class="actions"><button type="button" class="secondary" id="buyBackToVerification">← Volver a verificación</button><button type="button" id="buySavePending">Confirmar compra e ingresar inventario</button></div></section>
  </div>
  <section class="buy-provider-card" id="buyProviderView" hidden>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">Registro de proveedores</h3><span class="muted">Distribuidoras y contactos</span></div><button type="button" class="secondary" id="buyBackToPurchase">Volver a Compras</button></div>
@@ -1589,7 +1564,8 @@ function parseBuyReceiptPdfText(raw){
 }
 
 function renderBuyReceiptComparison(){
- const host=$('buyParsedReview');if(!host)return;
+ const host=$('buyComparisonReview');if(!host)return;
+ host.innerHTML='';
  const ocr=window.__buyOcrRows||[],spoken=window.__buyReceiptRows||[];
  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
  const rows=spoken.map(s=>{const key=norm(s.description),match=ocr.find(o=>{const k=norm(o.description);return k&&key&&k===key});const nameOk=!!match,qtyOk=!!match&&Number(match.quantity)>0&&Number(match.quantity)===Number(s.quantity),totalOk=!!match&&Number(match.total)>0&&Math.abs(Number(match.total)-Number(s.total))<0.02;return {s,match,nameOk,qtyOk,totalOk}});
@@ -1757,7 +1733,8 @@ function parseBuyVoiceLine(transcript){
  const validQty=Number.isFinite(quantity)&&quantity>0,validTotal=Number.isFinite(total)&&total>0;
  return {description:description||original,quantity:validQty?quantity:null,total:validTotal?total:null,unitCost:validQty&&validTotal?total/quantity:null,quantityNeedsReview:!validQty,amountNeedsReview:!validTotal,reviewReason:'Verifica los datos reconocidos por voz antes de guardar.',rawText:original,rawLines:[original],productId:null};
 }
-let buyGuidedStage='products',buyGuidedIndex=0;
+let buyGuidedStage='products',buyGuidedIndex=0,buyFlowStep=1;
+function setBuyFlowStep(step){buyFlowStep=Math.max(1,Math.min(4,Number(step)||1));for(let i=1;i<=4;i++)$('buyStage'+i)?.classList.toggle('hidden',i!==buyFlowStep);document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===buyFlowStep-1);el.classList.toggle('done',i<buyFlowStep)});}
 function updateBuyGuidedUI(){
  const mic=$('buyGuidedMic'),next=$('buyGuidedNext'),finish=$('buyGuidedFinish'),label=$('buyGuidedStage');
  if(!mic||!next||!finish||!label)return;
@@ -1769,6 +1746,10 @@ function updateBuyGuidedUI(){
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
 }
 updateBuyGuidedUI();
+$('buyToDictation')?.addEventListener('click',()=>{if(!$('buySupplier')?.value){notice('globalMsg','Selecciona proveedor antes de continuar.','notice danger');return}if(!$('buyFile')?.files?.[0])return;setBuyFlowStep(2)});
+$('buyBackToDictation')?.addEventListener('click',()=>setBuyFlowStep(2));$('buyBackToVerification')?.addEventListener('click',()=>setBuyFlowStep(3));
+$('buyToSave')?.addEventListener('click',()=>{if(!window.__buyComparisonReady){notice('globalMsg','Finaliza la comparación antes de guardar.','notice danger');return}const rows=window.__buyReceiptRows||[],sum=rows.reduce((n,x)=>n+Number(x.total||0),0),doc=Number($('buyDocumentTotal')?.value||0);if(!rows.length||Math.abs(sum-doc)>0.02){notice('globalMsg','Revisa las líneas y el total de boleta.','notice danger');return}$('buyFinalSummary').innerHTML='<strong>'+rows.length+' productos dictados</strong><span>Total: <b>'+money(sum)+'</b></span>';setBuyFlowStep(4)});
+$('buySavePending')?.addEventListener('click',saveBuyReceiptPending);
 $('buySupplier')?.addEventListener('change',()=>{
  buyGuidedStage='products';buyGuidedIndex=0;window.__buyReceiptRows=[];window.__buyOcrRows=[];window.__buyDictationStarted=false;
  renderBuyReceiptReview([],window.__buyCatalog||[]);updateBuyGuidedUI();
@@ -1790,7 +1771,7 @@ $('buyGuidedFinish')?.addEventListener('click',()=>{
  rows.forEach(r=>{r.unitCost=Number(r.total)/Number(r.quantity);r.quantityNeedsReview=false;r.amountNeedsReview=false;r.reviewReason='Dictado por etapas; revisar antes de guardar.'});
  renderBuyReceiptReview(rows,window.__buyCatalog||[]);
  renderBuyReceiptComparison();
- window.__buyComparisonReady=true;updateBuyGuidedUI();
+ window.__buyComparisonReady=true;setBuyFlowStep(3);updateBuyGuidedUI();
  $('buyVoiceStatus').textContent='Registro completo. Compara la tabla dictada con el documento y corrige toda diferencia antes de guardar.';
  $('buyParsedReview')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
 });
