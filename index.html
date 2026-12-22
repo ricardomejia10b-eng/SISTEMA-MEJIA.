@@ -692,6 +692,35 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  outline:2px solid #4e8b60!important;outline-offset:2px;
 }
 
+
+/* Formulario de producto: dar ancho completo al editor de presentaciones y adaptar sus columnas. */
+#productForm>.grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start}
+#productForm>.grid>div:has(#pUnitPriceEditor){grid-column:1/-1;min-width:0;width:100%}
+#productForm #pUnitPriceEditor{width:100%;max-width:100%;min-width:0;margin-top:10px;padding:14px}
+#productForm #pUnitPriceEditor .tablewrap{width:100%;max-width:100%;overflow-x:visible}
+#productForm #pUnitPriceEditor table{width:100%;min-width:0;table-layout:fixed}
+#productForm #pUnitPriceEditor th,#productForm #pUnitPriceEditor td{padding:8px 6px;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+#productForm #pUnitPriceEditor th:nth-child(1){width:24%}
+#productForm #pUnitPriceEditor th:nth-child(2){width:17%}
+#productForm #pUnitPriceEditor th:nth-child(3),#productForm #pUnitPriceEditor th:nth-child(4){width:22%}
+#productForm #pUnitPriceEditor th:nth-child(5){width:15%}
+#productForm #pUnitPriceEditor td input{width:100%;min-width:0!important;max-width:100%;padding:9px 7px;font-size:14px}
+#productForm #pUnitPriceEditor td button{width:100%;min-width:0;padding:8px 6px;white-space:normal}
+@media(max-width:760px){
+ #productForm>.grid>div:has(#pUnitPriceEditor){grid-column:1/-1}
+ #productForm #pUnitPriceEditor{padding:10px}
+ #productForm #pUnitPriceEditor th,#productForm #pUnitPriceEditor td{padding:6px 3px;font-size:11px}
+ #productForm #pUnitPriceEditor td input{padding:8px 4px;font-size:12px}
+ #productForm #pUnitPriceEditor td button{font-size:11px;padding:7px 3px}
+ #productForm #pUnitPriceEditor th:nth-child(1){width:23%}
+ #productForm #pUnitPriceEditor th:nth-child(2){width:16%}
+ #productForm #pUnitPriceEditor th:nth-child(3),#productForm #pUnitPriceEditor th:nth-child(4){width:22%}
+ #productForm #pUnitPriceEditor th:nth-child(5){width:17%}
+}
+@media(max-width:390px){
+ #productForm #pUnitPriceEditor th,#productForm #pUnitPriceEditor td{font-size:10px}
+ #productForm #pUnitPriceEditor td input{font-size:11px;padding:7px 3px}
+}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
