@@ -1239,7 +1239,16 @@ else{const result=await db.from('products').insert({...payload,created_by:user.i
 const configured=await db.rpc('admin_configure_product_units',{p_product_id:productId,p_base_unit:baseUnit,p_units:parsedUnits});
 if(configured.error)return alert('El producto se guardó, pero no se pudieron guardar sus presentaciones. No vuelvas a crear el producto. Detalle: '+configured.error.message);
 $('productForm').classList.add('hidden');await loadAll();
-if(buyContext){window.__buyNewProductContext=null;const {data:unitRow,error:unitError}=await db.from('product_units').select('id').eq('product_id',productId).eq('unit_name',buyContext.purchaseUnit).eq('is_active',true).maybeSingle();
+if(buyContext?.mode==='guided'){
+ const {data:unitRow,error:unitError}=await db.from('product_units').select('id,unit_name,factor_to_base').eq('product_id',productId).eq('unit_name',buyContext.purchaseUnit).eq('is_active',true).maybeSingle();
+ if(unitError||!unitRow){notice('globalMsg','El producto se creó, pero no se encontró la presentación comprada. No lo vuelvas a crear; revisa sus equivalencias.','notice danger');return}
+ const rows=window.__buyReceiptRows||[],row=rows[buyContext.rowIndex];
+ if(!row){notice('globalMsg','El producto se creó, pero no se encontró su línea de compra. No lo vuelvas a crear; vuelve a Compras y revisa la línea.','notice danger');return}
+ row.productId=productId;row.unitId=unitRow.id;row.unitName=unitRow.unit_name;row.unitFactor=Number(unitRow.factor_to_base)||1;
+ window.__buyCatalog=[...(window.__buyCatalog||[]),{id:productId,name:payload.name,purchase_cost:0,retail_price:payload.retail_price,wholesale_price:payload.wholesale_price}];
+ window.__buyNewProductContext=null;document.querySelector('[data-tab="compras"]')?.click();
+ renderBuyReceiptReview(rows,window.__buyCatalog);renderBuyReceiptComparison();notice('globalMsg','Producto registrado y vinculado a la compra. El stock se ingresará al confirmar la compra.','notice success');
+}else if(buyContext){window.__buyNewProductContext=null;const {data:unitRow,error:unitError}=await db.from('product_units').select('id').eq('product_id',productId).eq('unit_name',buyContext.purchaseUnit).eq('is_active',true).maybeSingle();
 if(unitError||!unitRow){notice('globalMsg','El producto se creó, pero no se encontró la presentación comprada. No lo vuelvas a crear; revisa sus equivalencias.','notice danger');return}
 const {error:linkError}=await db.rpc('update_purchase_receipt_item_review',{p_item_id:buyContext.itemId,p_product_id:productId,p_unit_id:unitRow.id,p_quantity:buyContext.quantity,p_unit_cost:buyContext.lineTotal/buyContext.quantity});
 if(linkError){notice('globalMsg','El producto se creó, pero no se pudo vincular a la boleta: '+linkError.message+'. No lo vuelvas a crear.','notice danger');return}
@@ -1690,8 +1699,23 @@ function renderBuyReceiptReview(rows,catalog){
     row.productId=el.value||null;
     const product=(catalog||[]).find(p=>p.id===row.productId);
     const prev=box.querySelector('[data-buy-previous="'+i+'"]');
-    if(prev)prev.textContent=row.productId==='__new__'?'Producto nuevo · sin historial':(product?'S/ '+Number(product.purchase_cost||0).toFixed(4):'Vincula un producto');
-    loadRowUnits(i,row.productId);
+    if(row.productId==='__new__'){
+     if(role!=='admin'){
+      $('buyVoiceStatus').textContent='Producto nuevo pendiente de autorización. El vendedor no puede registrarlo; el administrador debe resolverlo antes de guardar.';
+      if(prev)prev.textContent='Pendiente de autorización del administrador';
+     }else{
+      const purchaseUnit=prompt('¿En qué presentación compraste este producto? (Ejemplo: unidad, paquete, caja)','unidad');
+      if(!purchaseUnit||!purchaseUnit.trim()){row.productId=null;el.value='';$('buyVoiceStatus').textContent='Registro de producto cancelado. Selecciona un producto existente o vuelve a elegir Producto nuevo.';return}
+      window.__buyNewProductContext={mode:'guided',rowIndex:i,purchaseUnit:purchaseUnit.trim(),quantity:Number(row.quantity||0),lineTotal:Number(row.total||0),rawName:row.description};
+      $('productForm').reset();$('pCode').value='';$('pCategory').value=suggestProductCategory(row.description);$('pStock').disabled=false;$('pStock').value='0';$('pMinStock').value=String(businessSettings?.inventory?.default_min_stock??5);$('editProductId').value='';
+      const base=businessSettings?.inventory?.default_base_unit||'unidad';$('pBaseUnit').value=base;$('pUnits').value=base+'=1';$('pName').value=row.description;$('pRetail').value='';$('pWholesale').value='';
+      $('productFormTitle').textContent='Nuevo producto · desde compra';document.querySelector('[data-tab="productos"]')?.click();$('productForm').classList.remove('hidden');
+      $('buyVoiceStatus').textContent='Completa el registro del producto nuevo. Al guardarlo volverás a esta compra.';
+     }
+    }else{
+     if(prev)prev.textContent=product?'S/ '+Number(product.purchase_cost||0).toFixed(4):'Vincula un producto';
+     loadRowUnits(i,row.productId);
+    }
     renderBuyReceiptComparison();
    }
   });
