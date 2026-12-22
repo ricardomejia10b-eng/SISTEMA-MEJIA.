@@ -1320,7 +1320,7 @@ $('buyFile')?.addEventListener('change',e=>{
  $('buyOcrText').value='';updateBuyGuidedUI();
  if(!file){$('buyOcrStatus').textContent='';return;}
  $('buyOcrStatus').textContent='Leyendo el documento automáticamente…';
- $('buyParsedReview').innerHTML='<strong>Procesando documento…</strong><p class="buy-note">Extrayendo texto y organizando los productos en una tabla.</p>';
+ $('buyParsedReview').innerHTML='<div class="buy-step-message"><strong>Boleta cargada</strong><p class="buy-note">Estamos leyendo el documento. La tabla de productos se habilitará en el paso 2, cuando comiences el dictado.</p></div>';
  $('buyRunOcr').click();
 });
 $('buyScan')?.addEventListener('click',()=>{
@@ -1497,7 +1497,7 @@ async function runBuyReceiptAI(){
  const btn=$('buyRunOcr');if(btn)btn.disabled=true;
  const box=$('buyParsedReview');
  $('buyOcrStatus').textContent='Leyendo la boleta…';
- box.innerHTML='<strong>Preparando lectura de boleta</strong><p class="buy-note">El documento se procesa en el navegador. La lectura tiene un límite de tiempo y podrás reintentar si falla.</p>';
+ box.innerHTML='<div class="buy-step-message"><strong>Procesando boleta</strong><p class="buy-note">La tabla todavía no está habilitada. Se abrirá al terminar la carga, en el paso 2.</p></div>';
  try{
   let rows=[], fullText='';
   if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')){
@@ -1548,16 +1548,16 @@ async function runBuyReceiptAI(){
   if(catalogResult.error)throw catalogResult.error;
   window.__buyCatalog=catalogResult.data||[];
   if(!rows.length)rows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,reviewReason:'No se pudieron separar con seguridad las columnas. Corrige solo esta fila.',rawText:'Lectura pendiente de validar',rawLines:[],productId:null}];
-  window.__buyOcrRows=rows.map(x=>({...x}));window.__buyDictationStarted=false;
-  renderBuyReceiptReview(rows,window.__buyCatalog);
-  const recognized=rows.filter(x=>x.description&&Number(x.quantity)>0).length;
-  $('buyOcrStatus').textContent=recognized?'Descripción y cantidad reconocidas en '+recognized+' fila(s). Ingresa manualmente el precio total de cada línea.':'Se extrajo texto, pero las filas necesitan corrección antes de guardar.';
+  window.__buyOcrRows=rows.map(x=>({...x}));window.__buyDictationStarted=false;window.__buyComparisonReady=false;
+  window.__buyReceiptRows=[];
+  buyGuidedStage='products';buyGuidedIndex=0;
+  box.innerHTML='<div class="buy-step-message"><strong>Boleta cargada correctamente</strong><p class="buy-note">El documento quedó listo como referencia. Ahora pasa al paso 2 para crear la tabla mediante dictado de voz.</p></div>';
+  $('buyOcrStatus').textContent='Boleta cargada. Continúa al paso 2 para iniciar el dictado.';
+  updateBuyGuidedUI();
  }catch(err){
   $('buyOcrStatus').textContent='No se pudo completar la lectura: '+(err?.message||err);
-  window.__buyReceiptRows=[{description:'',quantity:null,total:null,unitCost:null,quantityNeedsReview:true,amountNeedsReview:true,
-   reviewReason:'Lectura pendiente. Completa los datos contrastando la fotografía.',rawText:'Pendiente de lectura',rawLines:[],productId:null}];
-  renderBuyReceiptReview(window.__buyReceiptRows,window.__buyCatalog||[]);
-  const msg=document.createElement('p');msg.className='buy-note';msg.textContent=err?.message||String(err);box.prepend(msg);
+  window.__buyReceiptRows=[];
+  box.innerHTML='<div class="buy-step-message"><strong>No se pudo leer la boleta</strong><p class="buy-note">'+esc(err?.message||String(err))+'</p><p class="buy-note">Puedes volver a intentar la lectura. La tabla no se habilitará hasta pasar al dictado.</p></div>';
  }finally{if(btn)btn.disabled=false}
 }
 $('buyRunOcr')?.addEventListener('click',runBuyReceiptAI);
@@ -1763,7 +1763,7 @@ function updateBuyGuidedUI(){
  if(!mic||!next||!finish||!label)return;
  const cfg={products:['Etapa 1 de 3: productos','🎙️ Dictar siguiente producto','Di solamente el nombre. Cada dictado crea una fila.'],quantities:['Etapa 2 de 3: cantidades','🎙️ Dictar siguiente cantidad','Di las cantidades siguiendo el orden de los productos.'],prices:['Etapa 3 de 3: precios','🎙️ Dictar siguiente precio','Di el importe total de cada línea, no el precio unitario.']}[buyGuidedStage];
  label.textContent=cfg[0]+'. '+cfg[2];mic.textContent=cfg[1];
- const stepIndex=window.__buyComparisonReady?4:(buyGuidedStage==='products'?1:buyGuidedStage==='quantities'?2:3);
+ const stepIndex=window.__buyComparisonReady?4:(window.__buyDictationStarted?(buyGuidedStage==='products'?2:buyGuidedStage==='quantities'?2:3):1);
  document.querySelectorAll('#compras .buy-step').forEach((el,i)=>{el.classList.toggle('active',i===stepIndex-1);el.classList.toggle('done',i<stepIndex-1||(i===2&&window.__buyComparisonReady===true));});
  const ready=!!$('buyFile')?.files?.[0];mic.disabled=!ready;next.disabled=!ready;finish.disabled=!ready;
  next.textContent=buyGuidedStage==='products'?'Pasar a cantidades →':'Pasar a precios →';
