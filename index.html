@@ -2833,6 +2833,39 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  #mobileHub .mobile-mode-card{grid-template-columns:64px minmax(0,1fr) 31px!important;gap:7px!important;padding:10px!important}
  #mobileHub .mobile-card-arrow{width:31px;height:31px}
 }
+
+/* Corrección de fidelidad visual respecto a la maqueta aprobada */
+@media(max-width:760px){
+ body,body *{font-family:Inter,Arial,Helvetica,sans-serif!important;font-style:normal}
+ body{background:#08295b!important;color:#102e5c!important}
+ #loginView.login:not(.hidden){background:#08295b!important;overflow-x:hidden!important}
+ #loginView .mobile-brand-name{font-family:Inter,Arial,sans-serif!important;font-weight:850!important;font-style:italic!important;color:#fff!important;letter-spacing:-1.2px}
+ #loginView .mobile-brand-name strong{color:#ffd21a!important}
+ #loginView .mobile-brand-tagline{font-family:Georgia,serif!important;font-style:italic!important;color:#fff!important}
+ #loginView .mobile-login-card{background:#fff!important;color:#08295b!important}
+ #loginView .mobile-login-card h2{font-family:Inter,Arial,sans-serif!important;font-weight:800!important;color:#08295b!important}
+ #loginView .mobile-login-card>p{color:#63738e!important}
+ #loginView .mobile-login-card label{font-family:Inter,Arial,sans-serif!important;font-weight:600!important;color:#243f68!important}
+ #loginView .mobile-field{background:#f8faff!important;border-color:#bdc9dc!important}
+ #loginView .mobile-field input{background:transparent!important;color:#172f56!important;font-family:Inter,Arial,sans-serif!important}
+ #loginView .mobile-login-submit{background:#075bd8!important;color:#fff!important;font-family:Inter,Arial,sans-serif!important;font-weight:750!important}
+ #loginView .mobile-secure{background:#e8effb!important;color:#164078!important}
+ #loginView .mobile-login-footer{background:linear-gradient(90deg,#075bd8,#08295b 52%,#ffd21a)!important;color:#fff!important;border-top:5px solid #ffd21a!important}
+ #appView.mobile-shell{background:#fff!important}
+ #mobileHomeBrand{background:linear-gradient(145deg,#061d49,#073879)!important;color:#fff!important}
+ .mobile-home-logo{font-family:Inter,Arial,sans-serif!important;font-style:italic!important;font-weight:850!important;color:#fff!important}
+ .mobile-home-logo strong{color:#ffd21a!important}
+ .mobile-home-user,.mobile-home-user small,.mobile-home-user strong{color:#fff!important;font-family:Inter,Arial,sans-serif!important}
+ #mobileLogout{background:transparent!important;border:2px solid #ffd21a!important;color:#ffd21a!important;font-family:Inter,Arial,sans-serif!important;font-weight:700!important}
+ #appView.mobile-shell>#mobileHub{background:#fff!important}
+ #mobileHub .mobile-mode-card{background:#dceaff!important;border:1px solid #b7d1fa!important;color:#08295b!important;font-family:Inter,Arial,sans-serif!important}
+ #mobileHub .mobile-mode-card.secondary{background:#e2f8df!important;border:1px solid #bce9b9!important;color:#08295b!important}
+ #mobileHub .mobile-mode-card strong,#mobileHub .mobile-mode-card small{font-family:Inter,Arial,sans-serif!important;color:#08295b!important;font-style:normal!important}
+ #mobileHub .mobile-card-arrow{background:#0860d9!important;color:#fff!important}
+ #mobileHub .mobile-home-footer{background:#e9effa!important;color:#12396d!important}
+ #mobileHub .mobile-home-footer strong{font-family:Inter,Arial,sans-serif!important;font-style:italic!important;color:#12396d!important}
+ #mobileHub .mobile-home-footer small{color:#526985!important}
+}
 </style>
 <script>
 (()=> {
