@@ -2866,6 +2866,36 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  #mobileHub .mobile-home-footer strong{font-family:Inter,Arial,sans-serif!important;font-style:italic!important;color:#12396d!important}
  #mobileHub .mobile-home-footer small{color:#526985!important}
 }
+
+/* Override específico del menú móvil: neutraliza reglas verdes antiguas con !important */
+@media(max-width:760px){
+ body #appView.mobile-shell #mobileHub .mobile-mode-card:not(.secondary){
+  background:#dceaff!important;background-color:#dceaff!important;color:#08295b!important;
+  border:1px solid #b7d1fa!important;box-shadow:0 3px 9px rgba(21,61,112,.12)!important;
+  font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important;
+ }
+ body #appView.mobile-shell #mobileHub .mobile-mode-card.secondary{
+  background:#e2f8df!important;background-color:#e2f8df!important;color:#08295b!important;
+  border:1px solid #bce9b9!important;box-shadow:0 3px 9px rgba(21,61,112,.10)!important;
+  font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important;
+ }
+ body #appView.mobile-shell #mobileHub .mobile-mode-card span,
+ body #appView.mobile-shell #mobileHub .mobile-mode-card strong,
+ body #appView.mobile-shell #mobileHub .mobile-mode-card small{
+  color:#08295b!important;font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important;
+  letter-spacing:normal!important;text-shadow:none!important;
+ }
+ body #appView.mobile-shell #mobileHub .mobile-card-icon{font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important}
+ body #appView.mobile-shell #mobileHub .mobile-card-arrow{background:#0860d9!important;color:#fff!important}
+ body #appView.mobile-shell #mobileHub .mobile-home-footer{background:#e9effa!important;color:#12396d!important}
+ body #appView.mobile-shell #mobileHub .mobile-home-footer strong{font-family:Arial,Helvetica,sans-serif!important;font-style:italic!important;color:#12396d!important}
+ body #appView.mobile-shell #mobileHomeBrand .mobile-home-logo{font-family:Arial,Helvetica,sans-serif!important;font-weight:850!important;font-style:italic!important;color:#fff!important}
+ body #appView.mobile-shell #mobileHomeBrand .mobile-home-logo strong{color:#ffd21a!important}
+ body #appView.mobile-shell #mobileHomeBrand .mobile-home-user,
+ body #appView.mobile-shell #mobileHomeBrand .mobile-home-user small,
+ body #appView.mobile-shell #mobileHomeBrand .mobile-home-user strong{font-family:Arial,Helvetica,sans-serif!important;color:#fff!important;font-style:normal!important}
+ body #appView.mobile-shell #mobileHomeBrand #mobileLogout{background:transparent!important;color:#ffd21a!important;border:2px solid #ffd21a!important;font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important}
+}
 </style>
 <script>
 (()=> {
