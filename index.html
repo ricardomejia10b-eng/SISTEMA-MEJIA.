@@ -733,7 +733,24 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
 <section id="loginView" class="panel login"><div class="mobile-login-brand"><div class="mobile-brand-cart">🛒</div><div class="mobile-brand-name">SISTEMA<br><strong>MEJÍA</strong></div><div class="mobile-brand-tagline">Tu tienda, nuestro compromiso</div></div><div class="mobile-login-card"><h2><span aria-hidden="true">🔒</span> Iniciar Sesión</h2><p class="muted">Ingresa tus datos para continuar</p><form id="loginForm"><label for="email">Correo electrónico</label><div class="mobile-field"><span aria-hidden="true">✉</span><input id="email" type="email" required autocomplete="username" placeholder="Correo electrónico"></div><label for="password">Contraseña</label><div class="mobile-field"><span aria-hidden="true">🔒</span><input id="password" type="password" required autocomplete="current-password" placeholder="Contraseña"></div><button class="mobile-login-submit" style="margin-top:14px">↪ Ingresar</button></form><div id="loginMsg" class="notice hidden"></div><div class="mobile-secure"><span>✓</span><div><strong>Acceso seguro</strong><small>Solo para usuarios autorizados</small></div></div></div><div class="mobile-login-footer">SISTEMA MEJÍA © 2026</div></section>
 <section id="appView" class="hidden">
 <div id="globalMsg" class="notice hidden"></div>
-<div id="mobileHomeBrand"><div class="mobile-home-logo">🛒 <span>SISTEMA<br><strong>MEJÍA</strong></span></div><div class="mobile-home-user"><span class="mobile-user-avatar">●</span><div><small>Bienvenido(a),</small><strong id="mobileUserName">Usuario</strong></div><button type="button" id="mobileLogout">⇥ Cerrar Sesión</button></div></div><div id="mobileHub" class="panel" aria-label="Menú móvil"><button type="button" class="mobile-mode-card" data-mobile-open="ventas"><span class="mobile-card-icon">🛒</span><span><strong>Punto de Venta</strong><small>Realiza tus ventas rápido y fácil</small></span><span class="mobile-card-arrow">›</span></button><button type="button" class="mobile-mode-card secondary" data-mobile-open="consulta"><span class="mobile-card-icon">📋</span><span><strong>Consulta y Cotización</strong><small>Consulta precios, existencias y genera cotizaciones</small></span><span class="mobile-card-arrow">›</span></button><div class="mobile-home-footer"><span>🏪</span><div><strong>SISTEMA MEJÍA</strong><small>Siempre contigo</small></div></div></div>
+<div id="mobileHomeBrand">
+ <div class="mobile-home-logo">
+  <svg class="mobile-brand-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17h12l9 48h45l12-34H29" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 42h48M39 54h40M48 32l-4 32M65 32l-2 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="43" cy="78" r="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="76" cy="78" r="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M8 34Q24 18 42 20" fill="none" stroke="#ffd21a" stroke-width="5" stroke-linecap="round"/></svg>
+  <span>SISTEMA<br><strong>MEJÍA</strong></span>
+ </div>
+ <div class="mobile-home-user"><span class="mobile-user-avatar">●</span><div><small>Bienvenido(a),</small><strong id="mobileUserName">Usuario</strong></div><button type="button" id="mobileLogout">⇥ Cerrar Sesión</button></div>
+</div>
+<div id="mobileHub" class="panel" aria-label="Menú móvil">
+ <button type="button" class="mobile-mode-card" data-mobile-open="ventas">
+  <svg class="mobile-card-art cart-art" viewBox="0 0 120 110" aria-hidden="true"><path d="M8 17h14l11 58h63l15-43H29" fill="#f6a51a" stroke="#07539a" stroke-width="6" stroke-linejoin="round"/><path d="M35 45h67M39 59h58M49 32l-5 42M70 32l-2 42M89 32l-1 42" stroke="#07539a" stroke-width="4"/><path d="M37 38l-4-19 14-8 14 26z" fill="#ee8c18"/><path d="M57 36l1-24 16-4 9 28z" fill="#23a77c"/><path d="M80 36l7-19 15 2 8 17z" fill="#f4f6fb" stroke="#0873a9" stroke-width="3"/><circle cx="48" cy="91" r="10" fill="#073b70"/><circle cx="91" cy="91" r="10" fill="#073b70"/></svg>
+  <span class="mobile-card-copy"><strong>Punto de Venta</strong><small>Realiza tus ventas rápido y fácil</small></span><span class="mobile-card-arrow">›</span>
+ </button>
+ <button type="button" class="mobile-mode-card secondary" data-mobile-open="consulta">
+  <svg class="mobile-card-art quote-art" viewBox="0 0 120 110" aria-hidden="true"><rect x="14" y="8" width="70" height="88" rx="8" fill="#fff" stroke="#07539a" stroke-width="6"/><rect x="37" y="3" width="25" height="13" rx="5" fill="#07539a"/><path d="M27 34l7 7 12-14M27 57l7 7 12-14M27 80l7 7 12-14" fill="none" stroke="#25a66a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 34h18M56 57h18M56 80h12" stroke="#9bb1c8" stroke-width="4" stroke-linecap="round"/><rect x="70" y="57" width="43" height="48" rx="7" fill="#123d69" stroke="#082d53" stroke-width="3"/><rect x="77" y="64" width="29" height="10" rx="2" fill="#8fd6df"/><g fill="#dceaff"><rect x="78" y="80" width="7" height="6" rx="1"/><rect x="90" y="80" width="7" height="6" rx="1"/><rect x="102" y="80" width="5" height="6" rx="1"/><rect x="78" y="91" width="7" height="6" rx="1"/><rect x="90" y="91" width="7" height="6" rx="1"/><rect x="102" y="91" width="5" height="6" rx="1"/></g></svg>
+  <span class="mobile-card-copy"><strong>Consulta y Cotización</strong><small>Consulta precios, existencias y genera cotizaciones</small></span><span class="mobile-card-arrow">›</span>
+ </button>
+ <div class="mobile-home-footer"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M5 23h54v29H5z" fill="#0870c8"/><path d="M2 23L10 5h44l8 18z" fill="#07539a"/><path d="M10 28h44v24H10z" fill="#fff"/><path d="M18 28v24M32 28v24M46 28v24" stroke="#0870c8" stroke-width="3"/><path d="M25 39h14v13H25z" fill="#ffd21a"/></svg><div><strong>SISTEMA MEJÍA</strong><small>Siempre contigo</small></div></div>
+</div>
 
 <button type="button" id="mobileNavToggle" class="mobile-nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰ Menú</button>
 <nav class="tabs panel" aria-label="Navegación principal"><button data-tab="inicio" class="active">Inicio</button><button data-tab="ventas" class="secondary">Ventas y cajas</button><button data-tab="productos" class="secondary">Inventario</button><button data-tab="compras" class="secondary">Compras y Proveedores</button><button data-tab="clientes" class="secondary">Clientes</button><button data-tab="creditos" class="secondary">Créditos</button><button data-tab="usuarios" class="secondary admin-only">Usuarios</button><button data-tab="configuracion" class="secondary admin-only">Configuración</button><div class="sidebar-account"><div class="sidebar-user"><span class="sidebar-user-icon">●</span><div><strong id="userLabel"></strong><small>Sesión activa</small></div></div><button id="themeToggle" class="secondary" type="button">Modo noche</button><button id="logout" class="secondary hidden" type="button">Cerrar sesión</button></div></nav>
@@ -2895,6 +2912,36 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  body #appView.mobile-shell #mobileHomeBrand .mobile-home-user small,
  body #appView.mobile-shell #mobileHomeBrand .mobile-home-user strong{font-family:Arial,Helvetica,sans-serif!important;color:#fff!important;font-style:normal!important}
  body #appView.mobile-shell #mobileHomeBrand #mobileLogout{background:transparent!important;color:#ffd21a!important;border:2px solid #ffd21a!important;font-family:Arial,Helvetica,sans-serif!important;font-style:normal!important}
+}
+
+/* Ilustraciones vectoriales y distribución horizontal inspiradas en la ficha aprobada */
+@media(max-width:760px){
+ #mobileHomeBrand{min-height:32svh!important;padding:18px 18px 24px!important;gap:18px!important}
+ #mobileHomeBrand .mobile-home-logo{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;width:100%!important;line-height:.95!important;font-size:clamp(23px,7vw,30px)!important;text-align:left!important;letter-spacing:.2px!important}
+ #mobileHomeBrand .mobile-brand-mark{display:block!important;width:clamp(68px,20vw,86px)!important;height:auto!important;flex:0 0 auto!important}
+ #mobileHomeBrand .mobile-home-logo span{display:block!important;min-width:0!important;font-size:clamp(22px,6.8vw,29px)!important;line-height:.98!important}
+ #mobileHomeBrand .mobile-home-logo strong{font-size:1.18em!important}
+ #mobileHomeBrand .mobile-home-user{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important}
+ #mobileHomeBrand .mobile-home-user>div{min-width:0!important;flex:1 1 auto!important}
+ #mobileHomeBrand .mobile-home-user small{display:block!important;font-size:clamp(12px,3.4vw,14px)!important;line-height:1.2!important}
+ #mobileHomeBrand .mobile-home-user strong{font-size:clamp(14px,4vw,17px)!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+ #mobileHomeBrand #mobileLogout{max-width:40%!important;white-space:normal!important;padding:9px 10px!important;font-size:clamp(10px,2.9vw,12px)!important;line-height:1.2!important}
+ #appView.mobile-shell>#mobileHub{display:flex!important;flex-direction:column!important;gap:16px!important;padding:20px 16px 18px!important}
+ #mobileHub .mobile-mode-card{display:grid!important;grid-template-columns:clamp(78px,23vw,100px) minmax(0,1fr) 36px!important;align-items:center!important;gap:12px!important;min-height:clamp(138px,21vh,165px)!important;padding:14px!important;text-align:left!important;border-radius:20px!important}
+ #mobileHub .mobile-card-art{display:block!important;width:100%!important;height:auto!important;max-height:112px!important;overflow:visible!important}
+ #mobileHub .mobile-card-copy{display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important}
+ #mobileHub .mobile-card-copy strong{display:block!important;font-size:clamp(17px,5vw,21px)!important;line-height:1.12!important;overflow-wrap:anywhere!important}
+ #mobileHub .mobile-card-copy small{display:block!important;font-size:clamp(11px,3.3vw,13px)!important;line-height:1.28!important;overflow-wrap:anywhere!important}
+ #mobileHub .mobile-card-arrow{width:35px!important;height:35px!important;display:grid!important;place-items:center!important;font-size:29px!important}
+ #mobileHub .mobile-home-footer{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;min-height:82px!important;margin-top:2px!important;padding:12px!important}
+ #mobileHub .mobile-home-footer svg{display:block!important;width:54px!important;height:48px!important;flex:0 0 auto!important}
+ #mobileHub .mobile-home-footer>div{display:flex!important;flex-direction:column!important;gap:3px!important}
+}
+@media(max-width:380px){
+ #mobileHomeBrand{padding-left:13px!important;padding-right:13px!important}
+ #mobileHomeBrand #mobileLogout{max-width:38%!important}
+ #mobileHub .mobile-mode-card{grid-template-columns:70px minmax(0,1fr) 32px!important;gap:8px!important;padding:11px!important}
+ #mobileHub .mobile-card-arrow{width:32px!important;height:32px!important}
 }
 </style>
 <script>
