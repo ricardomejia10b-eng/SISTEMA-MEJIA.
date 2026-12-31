@@ -3154,25 +3154,7 @@ body.dark #appView #ventas .sale-product-grid .sale-product-card:disabled{backgr
  #mobileHub .mobile-mode-card{grid-template-columns:70px minmax(0,1fr) 32px!important;gap:8px!important;padding:11px!important}
  #mobileHub .mobile-card-arrow{width:32px!important;height:32px!important}
 }
-</style>
-<script>
-(()=> {
- const search=document.getElementById('saleSearch');
- const form=document.getElementById('saleForm');
- const cards=document.getElementById('saleProductCards');
- const toggle=document.getElementById('mobileCatalogToggle');
- if(!search||!form||!cards||!toggle)return;
- const mobile=()=>window.matchMedia('(max-width:760px)').matches;
- const syncSearch=()=>form.classList.toggle('mobile-search-active',mobile()&&!!search.value.trim());
- search.addEventListener('input',syncSearch);
- toggle.addEventListener('click',()=>{
-  const open=cards.classList.toggle('mobile-catalog-open');
-  toggle.textContent=open?'Ocultar catálogo':'Ver catálogo completo';
-  toggle.setAttribute('aria-expanded',String(open));
-  if(open){form.classList.remove('mobile-search-active');search.value='';document.getElementById('saleProductSuggestions').innerHTML='';search.setAttribute('aria-expanded','false');}
- });
- window.addEventListener('resize',syncSearch,{passive:true});
- syncSearch();
-})();
-</script>
+
+
+/* Aju
 </body></html>
