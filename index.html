@@ -727,6 +727,17 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  header .brand-copy strong{font-size:clamp(16px,4vw,22px)!important;line-height:1.05}
  header .brand-copy small{font-size:12px!important;letter-spacing:1.3px}
 }
+
+/* Identidad comercial en el menú móvil: MECADEL destacado y SISTEMA MEJÍA secundario */
+@media(max-width:760px){
+ #mobileHomeBrand .mobile-brand-mark{width:clamp(54px,16vw,66px)!important;height:auto!important;flex:0 0 auto!important}
+ #mobileHomeBrand .mobile-home-logo{justify-content:center!important;gap:10px!important}
+ #mobileHomeBrand .mobile-business-name{display:block!important;min-width:0!important;font-family:Inter,Arial,sans-serif!important;font-style:normal!important;font-size:clamp(21px,6.3vw,27px)!important;font-weight:850!important;line-height:1.02!important;letter-spacing:-.45px!important;color:#fff!important;overflow-wrap:anywhere!important}
+ #mobileHomeBrand .mobile-business-name strong{display:block!important;font-size:1.02em!important;line-height:1.02!important;color:#ffd21a!important}
+ #mobileHomeBrand .mobile-business-name small{display:block!important;margin-top:6px!important;font-size:clamp(10px,2.8vw,12px)!important;font-weight:600!important;line-height:1.15!important;letter-spacing:.8px!important;color:#e5efff!important}
+ #mobileHub .mobile-home-footer strong{font-family:Inter,Arial,sans-serif!important;font-style:normal!important;font-size:clamp(14px,4vw,17px)!important;line-height:1.15!important}
+ #mobileHub .mobile-home-footer small{font-size:11px!important;line-height:1.2!important}
+}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
@@ -736,7 +747,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
 <div id="mobileHomeBrand">
  <div class="mobile-home-logo">
   <svg class="mobile-brand-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17h12l9 48h45l12-34H29" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 42h48M39 54h40M48 32l-4 32M65 32l-2 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="43" cy="78" r="6" fill="none" stroke="#fff" stroke-width="6"/><circle cx="76" cy="78" r="6" fill="none" stroke="#fff" stroke-width="6"/><path d="M8 34Q24 18 42 20" fill="none" stroke="#ffd21a" stroke-width="5" stroke-linecap="round"/></svg>
-  <span>SISTEMA<br><strong>MEJÍA</strong></span>
+  <span class="mobile-business-name">MECADEL<br><strong>DISTRIBUIDORA</strong><small>SISTEMA MEJÍA</small></span>
  </div>
  <div class="mobile-home-user"><span class="mobile-user-avatar">●</span><div><small>Bienvenido(a),</small><strong id="mobileUserName">Usuario</strong></div><button type="button" id="mobileLogout">⇥ Cerrar Sesión</button></div>
 </div>
@@ -749,7 +760,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
   <svg class="mobile-card-art quote-art" viewBox="0 0 120 110" aria-hidden="true"><rect x="14" y="8" width="70" height="88" rx="8" fill="#fff" stroke="#07539a" stroke-width="6"/><rect x="37" y="3" width="25" height="13" rx="5" fill="#07539a"/><path d="M27 34l7 7 12-14M27 57l7 7 12-14M27 80l7 7 12-14" fill="none" stroke="#25a66a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 34h18M56 57h18M56 80h12" stroke="#9bb1c8" stroke-width="4" stroke-linecap="round"/><rect x="70" y="57" width="43" height="48" rx="7" fill="#123d69" stroke="#082d53" stroke-width="3"/><rect x="77" y="64" width="29" height="10" rx="2" fill="#8fd6df"/><g fill="#dceaff"><rect x="78" y="80" width="7" height="6" rx="1"/><rect x="90" y="80" width="7" height="6" rx="1"/><rect x="102" y="80" width="5" height="6" rx="1"/><rect x="78" y="91" width="7" height="6" rx="1"/><rect x="90" y="91" width="7" height="6" rx="1"/><rect x="102" y="91" width="5" height="6" rx="1"/></g></svg>
   <span class="mobile-card-copy"><strong>Consulta y Cotización</strong><small>Consulta precios, existencias y genera cotizaciones</small></span><span class="mobile-card-arrow">›</span>
  </button>
- <div class="mobile-home-footer"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M5 23h54v29H5z" fill="#0870c8"/><path d="M2 23L10 5h44l8 18z" fill="#07539a"/><path d="M10 28h44v24H10z" fill="#fff"/><path d="M18 28v24M32 28v24M46 28v24" stroke="#0870c8" stroke-width="3"/><path d="M25 39h14v13H25z" fill="#ffd21a"/></svg><div><strong>SISTEMA MEJÍA</strong><small>Siempre contigo</small></div></div>
+ <div class="mobile-home-footer"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M5 23h54v29H5z" fill="#0870c8"/><path d="M2 23L10 5h44l8 18z" fill="#07539a"/><path d="M10 28h44v24H10z" fill="#fff"/><path d="M18 28v24M32 28v24M46 28v24" stroke="#0870c8" stroke-width="3"/><path d="M25 39h14v13H25z" fill="#ffd21a"/></svg><div><strong>MECADEL DISTRIBUIDORA</strong><small>SISTEMA MEJÍA · Gestión comercial</small></div></div>
 </div>
 
 <button type="button" id="mobileNavToggle" class="mobile-nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰ Menú</button>
