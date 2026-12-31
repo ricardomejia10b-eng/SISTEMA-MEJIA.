@@ -787,6 +787,17 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  #appView.mobile-shell.mobile-ventas #cashPanelContent{margin-top:8px}
  #appView.mobile-shell.mobile-ventas .mobile-cart-feedback:not(.hidden){top:max(10px,env(safe-area-inset-top));}
 }
+
+/* Corrección: el hub móvil nunca debe mostrarse detrás de una opción abierta. */
+@media(max-width:760px){
+ #appView.mobile-shell.mobile-ventas>#mobileHub,
+ #appView.mobile-shell.mobile-consulta>#mobileHub{display:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(132px,42%)!important;align-items:center!important;gap:9px!important;flex-direction:initial!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode select{width:100%!important;min-width:0!important;max-width:none!important;min-height:46px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode>div{min-width:0}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode label{font-size:14px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode small{display:block!important;font-size:11px!important;line-height:1.3!important}
+}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
