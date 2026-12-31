@@ -712,6 +712,21 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  #consulta .quote-line .quote-remove{grid-column:2}
 }
 @media(min-width:761px){#mobileHub{display:none!important}#consulta{display:none!important}}
+
+/* Ajuste visual móvil: jerarquía, proporciones y lectura más limpia */
+@media(max-width:760px){
+ #mobileHub{padding:20px 18px!important;gap:12px!important;margin:18px 0!important;border-radius:20px!important}
+ #mobileHub h2{font-size:clamp(25px,7vw,32px)!important;line-height:1.18;margin:2px 0 4px!important;color:var(--text,#173c2c)}
+ #mobileHub>p{font-size:14px!important;margin:0 0 10px!important;color:var(--muted,#6b7770)}
+ #mobileHub .mobile-mode-card{min-height:76px!important;height:auto!important;padding:14px 16px!important;border-radius:14px!important;gap:14px!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;font-size:17px!important;font-weight:650!important;letter-spacing:.1px;line-height:1.25;box-shadow:0 3px 10px rgba(20,50,35,.08)!important}
+ #mobileHub .mobile-mode-card span:first-child{font-size:25px!important;flex:0 0 32px;text-align:center}
+ #mobileHub .mobile-mode-card span:last-child{font-size:17px!important;font-family:inherit!important;font-weight:650!important}
+ #mobileHub .mobile-mode-card.secondary{background:#edf3ef!important;color:#193c2b!important;border:1px solid #d5e2d9!important}
+ #mobileHub .mobile-mode-card:not(.secondary){background:#177d4a!important;color:#fff!important}
+ header .brand-lockup{gap:9px!important}
+ header .brand-copy strong{font-size:clamp(16px,4vw,22px)!important;line-height:1.05}
+ header .brand-copy small{font-size:12px!important;letter-spacing:1.3px}
+}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
@@ -865,7 +880,7 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
 <script>
 const SUPABASE_URL=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_URL, SUPABASE_ANON_KEY=window.SISTEMA_MEJIA_CONFIG?.SUPABASE_ANON_KEY;
 if(!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error('Falta la configuración pública de Supabase para este entorno.');
-const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'sistema-mejia-preview-auth-v2',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});let businessSettings=null;let user=null,role='vendedor',products=[],productUnits=[],customers=[],sales=[],profiles=[],session=null,cart=[];
+const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'sistema-mejia-preview-auth-v2',persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});let businessSettings=null;let user=null,role='vendedor',products=[],productUnits=[],customers=[],sales=[],profiles=[],session=null,cart=[];
 let lastAddedProductId=null,mobileCartFeedbackTimer=null;
 const $=id=>document.getElementById(id),money=n=>'S/ '+Number(n||0).toFixed(2),moneyUnit=n=>'S/ '+Number(n||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:6}),localDateISO=v=>{const d=v?new Date(v):new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(id,t,kind='notice'){const e=$(id);e.textContent=t;e.className=kind}
