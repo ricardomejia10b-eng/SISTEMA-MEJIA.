@@ -809,6 +809,56 @@ body:not(.dark) #appView .sale-product-card:focus-visible{
  #appView.mobile-shell.mobile-ventas #ventas .sale-scan-actions{display:none!important}
  #appView.mobile-shell.mobile-ventas #ventas .sale-search-area>label{margin-bottom:8px}
 }
+
+/* Réplica del diseño de referencia para Punto de Venta móvil. */
+@media(max-width:760px){
+ #appView.mobile-shell.mobile-ventas #ventas{background:#050505!important;color:#f7f7f7!important}
+ #appView.mobile-shell.mobile-ventas #ventas .mobile-pos-toolbar{border-color:#242424!important}
+ #appView.mobile-shell.mobile-ventas #ventas .mobile-pos-toolbar strong{color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas .mobile-pos-toolbar small{color:#aaa!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-responsible{padding:8px 10px!important;margin:0 0 8px!important;background:#101010!important;border:1px solid #242424!important;border-radius:12px!important;color:#eee!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode{display:grid!important;grid-template-columns:minmax(0,1fr) 132px!important;align-items:center!important;gap:8px!important;margin:0 0 12px!important;padding:9px 11px!important;background:#101010!important;border:1px solid #292929!important;border-radius:12px!important;color:#f5f5f5!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode label{color:#f5f5f5!important;font-size:13px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode small{display:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-price-mode select{min-width:0!important;width:100%!important;max-width:none!important;min-height:42px!important;background:#202020!important;color:#fff!important;border:1px solid #444!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-area{padding:0!important;margin:0 0 18px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-area>label{display:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-box{min-height:54px!important;padding:0 12px!important;background:#242424!important;border:1px solid #343434!important;border-radius:16px!important;box-shadow:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-box:focus-within{border-color:#666!important;box-shadow:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-icon{color:#bbb!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-box input{min-height:52px!important;background:transparent!important;color:#fff!important;font-size:15px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-box input::placeholder{color:#b8b8b8!important;opacity:1}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-search-scan{background:transparent!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-catalog-heading{margin:0 0 12px!important;padding:0 2px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-catalog-heading h3{font-size:22px!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas #mobileCatalogToggle{display:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas #saleProductCards,
+ #appView.mobile-shell.mobile-ventas #ventas #saleProductCards.mobile-catalog-open,
+ #appView.mobile-shell.mobile-ventas #ventas #saleForm.mobile-search-active #saleProductCards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin:0 0 22px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-card{display:flex!important;min-height:0!important;padding:10px!important;gap:7px!important;background:#080808!important;color:#fff!important;border:1px solid #292929!important;border-radius:17px!important;box-shadow:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-card img,
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-placeholder{height:132px!important;max-height:132px!important;background:#fff!important;border-radius:17px!important;object-fit:contain!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-card strong{font-size:19px!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-card .sale-card-price{font-size:16px!important;color:#bdbdbd!important;font-weight:500!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-card small{color:#999!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-cart-section{margin:0!important;padding:14px 0 0!important;background:transparent!important;border:0!important;border-top:1px solid #292929!important;border-radius:0!important;box-shadow:none!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-cart-section .sale-section-title{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-cart-section .sale-section-title h3{font-size:22px!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas #saleCartCount{background:#242424!important;color:#ddd!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-cart-section .sale-type-picker{display:none!important}
+ #appView.mobile-shell.mobile-ventas #ventas #cartRows{background:transparent!important;border:0!important}
+ #appView.mobile-shell.mobile-ventas #ventas #cartRows .cartline{background:transparent!important;border:0!important;border-bottom:1px solid #242424!important;border-radius:0!important;color:#fff!important;padding:12px 2px!important}
+ #appView.mobile-shell.mobile-ventas #ventas #cartRows .cartline>span,
+ #appView.mobile-shell.mobile-ventas #ventas #cartRows .cartline>strong{color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas #cartRows .cartline>small{color:#aaa!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-total-row{background:transparent!important;border-top:1px solid #292929!important;color:#fff!important;padding:18px 2px!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-total-row #saleTotal{font-size:29px!important;color:#16b45b!important}
+ #appView.mobile-shell.mobile-ventas #ventas #finishSale{min-height:56px!important;border-radius:14px!important;background:#0865cf!important;color:#fff!important;font-size:19px!important}
+ #appView.mobile-shell.mobile-ventas #ventas #saleCheckoutPanel{background:#111!important;color:#fff!important;border-color:#292929!important}
+ #appView.mobile-shell.mobile-ventas #ventas #saleCheckoutPanel h3{color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas #saleProductSuggestions{background:#171717!important;color:#fff!important}
+ #appView.mobile-shell.mobile-ventas #ventas .sale-product-option{background:#171717!important;color:#fff!important;border-color:#333!important}
+}
 </style></head><body>
 <header><h1 class="brand-lockup"><span class="brand-cart">🛒</span><span class="brand-copy"><strong id="brandCommercialName" class="hidden"></strong><small>SISTEMA MEJÍA</small></span></h1><div class="right"><span class="header-caption">Gestión comercial</span></div></header>
 <main>
